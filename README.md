@@ -17,7 +17,7 @@ Audit d’une architecture de données existante, analyse des logs et recommanda
 
 Le prototype local utilise PostgreSQL via Docker, avec la base `poc_olap` organisée en deux schémas : `raw` pour l'import brut du classeur Excel et `olap` pour le modèle relationnel à venir.
 
-L'approche, les choix d'import et l'organisation du POC sont décrits dans [docs/poc-olap.md](docs/poc-olap.md).
+L'approche, les choix d'import et l'organisation du POC sont décrits dans [docs/README.md](docs/README.md).
 
 ### Prérequis
 
@@ -99,3 +99,17 @@ SELECT "Date achat", "EAN"
 FROM raw.vente_detail
 LIMIT 5;
 ```
+
+## Diagrammes Mermaid
+
+Les schémas sont écrits en Mermaid dans `docs/architecture/` et rendus avec la CLI Mermaid installée via npm.
+
+Prérequis : Node.js et npm.
+
+```bash
+npm install       # installe la CLI Mermaid
+npm run diagram   # génère les versions SVG et PNG du schéma d'architecture
+```
+
+- Source : `docs/architecture/architecture.mmd`
+- Sorties générées : `docs/architecture/architecture.svg` et `docs/architecture/architecture.png`

@@ -74,7 +74,7 @@ En cas d'erreur pendant l'import, la transaction est annulée et l'état précé
 ├── README.md
 ├── compose.yml
 ├── docs/
-│   └── poc-olap.md
+│   └── README.md
 ├── pyproject.toml
 ├── uv.lock
 ├── scripts/

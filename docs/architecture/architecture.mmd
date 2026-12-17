@@ -1,0 +1,15 @@
+---
+config:
+  theme: neutral
+  flowchart:
+    curve: linear
+---
+flowchart LR
+    bdd[("Base de données en live<br/>(Microsoft SQLServer)")]
+    cube["Cube OLAP<br/>(Microsoft Azure Analysis Services)"]
+    site["Site internet et ERP<br/>de l'entreprise"]
+    dataviz["Serveur de Dataviz<br/>(Microsoft PowerBI)"]
+
+    bdd --> cube
+    bdd --> site
+    cube --> dataviz

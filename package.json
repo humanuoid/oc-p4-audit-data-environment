@@ -1,0 +1,14 @@
+{
+  "name": "p4-poc-olap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "POC OLAP SuperSmartMarket (P4) - outils de documentation",
+  "scripts": {
+    "diagram:svg": "mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.svg",
+    "diagram:png": "mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.png -b white -s 2",
+    "diagram": "npm run diagram:svg && npm run diagram:png"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^12.2.0"
+  }
+}
