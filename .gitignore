@@ -1,0 +1,14 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Configuration locale
+.env
+
+# Fichiers de données téléchargés (non versionnés)
+Resources/*.xlsx
+Resources/.poc_olap_*.part
+
+# macOS
+.DS_Store

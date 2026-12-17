@@ -1,0 +1,92 @@
+# POC OLAP : approche et organisation
+
+Ce document décrit la démarche et les choix du POC local mis en place pour auditer la base OLAP de SuperSmartMarket (projet P4).
+
+Les instructions techniques pour initialiser le projet, lancer l'import et vérifier les données se trouvent dans le [README](../README.md).
+
+## Objectif
+
+Disposer d'une base PostgreSQL locale, reproductible, contenant :
+
+- une couche brute fidèle au fichier fourni par l'entreprise ;
+- une couche modélisée, prête pour les requêtes SQL de vérification du chiffre d'affaires et, plus tard, l'analyse des logs et les mesures correctives.
+
+## Organisation des données
+
+Une seule base PostgreSQL : `poc_olap`.
+
+Elle contient deux schémas :
+
+| Schéma | Rôle | Contenu |
+| --- | --- | --- |
+| `raw` | Zone d'atterrissage | 5 tables texte issues directement des feuilles du classeur, sans contrainte ni transformation |
+| `olap` | Modèle cible | Vide pour l'instant ; accueillera les dimensions, la table de faits, les contraintes et les clés étrangères |
+
+Le schéma `olap` est créé dès maintenant pour être prêt, mais il sera rempli dans une étape ultérieure.
+
+## Source des données
+
+Le fichier source est la PJ2 de la mission 1 : `Extraction à plat de la base de données OLAP`.
+
+- URL : `https://s3.eu-west-1.amazonaws.com/course.oc-static.com/projects/922_Data+Engineer/922_P4/Copie+de+Extraction+cube+OLAP+-+14+aout+2024.xlsx`
+- Nom local canonique : `Resources/Extraction cube OLAP - 2024.08.14.xlsx`
+- Le fichier n'est pas versionné : `Resources/*.xlsx` est dans `.gitignore`.
+- S'il est déjà présent dans `Resources/`, il est réutilisé. Sinon, le script le télécharge avec `requests` et un timeout, puis l'enregistre sous son nom local canonique.
+
+Le classeur contient 5 feuilles, qui correspondent à 5 tables brutes :
+
+| Feuille | Table `raw` | Colonnes | Lignes |
+| --- | --- | --- | --- |
+| `Vente Détail` | `raw.vente_detail` | 6 | 41 377 |
+| `Produits` | `raw.produits` | 5 | 18 040 |
+| `Clients` | `raw.clients` | 2 | 2 297 |
+| `Calendrier` | `raw.calendrier` | 8 | 1 999 |
+| `Employé` | `raw.employe` | 7 | 56 |
+
+## Choix pour l'import brut
+
+- **Une table par feuille**, nommée en minuscules sans accent.
+- **Colonnes d'origine conservées telles quelles**, y compris les majuscules, espaces et l'orthographe `CUSTUMER_ID`. En SQL, les noms qui contiennent des majuscules ou des espaces doivent être mis entre guillemets, par exemple `SELECT "Date achat" FROM raw.vente_detail;`.
+- **Toutes les colonnes sont de type `text`** : aucune conversion de date ou de nombre n'est faite dans `raw`. Les entiers sont écrits sans décimale inutile et les dates restent des numéros de série Excel (`45518` pour le 14/08/2024). Les conversions seront faites explicitement dans `olap`.
+- **Colonnes et lignes vides ignorées** : les colonnes sans en-tête et les lignes entièrement vides ne sont pas importées. Les cellules vides deviennent `NULL`.
+- **Aucune contrainte** dans `raw` : pas de clé primaire, pas de clé étrangère, pas de typage métier.
+
+## Reproductibilité
+
+Le script `scripts/import_raw.py`, exposé par la cible `make import`, est le point d'entrée unique. À chaque exécution, il :
+
+1. récupère le classeur source : s'il est déjà présent dans `Resources/`, il est réutilisé ; sinon il est téléchargé ;
+2. lit les 5 feuilles en conservant les valeurs brutes ;
+3. crée la base `poc_olap` si elle n'existe pas ;
+4. recrée entièrement le schéma `raw` et charge les 5 tables dans une transaction ;
+5. vérifie le nombre de lignes chargées par rapport au nombre de lignes lues ;
+6. laisse le schéma `olap` intact.
+
+En cas d'erreur pendant l'import, la transaction est annulée et l'état précédent de `raw` est conservé. Une deuxième exécution produit donc le même résultat, sans doublon.
+
+## Structure des fichiers
+
+```text
+.
+├── .env.example
+├── .gitignore
+├── Makefile
+├── README.md
+├── compose.yml
+├── docs/
+│   └── poc-olap.md
+├── pyproject.toml
+├── uv.lock
+├── scripts/
+│   └── import_raw.py
+└── Resources/
+    ├── Extraction cube OLAP - 2024.08.14.xlsx   (téléchargé, ignoré par git)
+    └── ...
+```
+
+## Étapes suivantes
+
+1. Modéliser le schéma `olap` à partir des tables `raw` : identifier les clés, les dimensions et la table de faits, puis définir les contraintes.
+2. Répondre aux questions d'Hugo avec des requêtes SQL : chiffre d'affaires du 14 août, top 10 des clients, part du chiffre d'affaires par employé.
+3. Intégrer `Logs.xlsx` et analyser les modifications de la base.
+4. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées.

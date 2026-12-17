@@ -1,0 +1,101 @@
+# P4 - Auditer un environnement de données
+
+Audit d’une architecture de données existante, analyse des logs et recommandations pour améliorer la résilience des bases de données.
+
+## Missions
+
+1. Auditer l’architecture et les données de l’entreprise.
+2. Analyser les logs de la base de données.
+3. Faire des recommandations pour l’entreprise.
+
+## Livrables
+
+- Un support de présentation au format PPT.
+- Un rapport d'audit au format PDF.
+
+## POC OLAP
+
+Le prototype local utilise PostgreSQL via Docker, avec la base `poc_olap` organisée en deux schémas : `raw` pour l'import brut du classeur Excel et `olap` pour le modèle relationnel à venir.
+
+L'approche, les choix d'import et l'organisation du POC sont décrits dans [docs/poc-olap.md](docs/poc-olap.md).
+
+### Prérequis
+
+- Docker avec Docker Compose
+- `uv` pour l'environnement Python
+- `make`
+- Un accès réseau pour télécharger le classeur, uniquement s'il n'est pas déjà présent dans `Resources/`
+
+### Démarrage rapide
+
+Depuis la racine du projet :
+
+```bash
+make import
+```
+
+Cette commande :
+
+1. crée `.env` à partir de `.env.example` s'il est absent ;
+2. installe les dépendances Python avec `uv sync` ;
+3. démarre PostgreSQL et pgAdmin avec `docker compose up -d --wait` ;
+4. télécharge le classeur s'il est absent, le lit et importe les 5 feuilles dans le schéma `raw` ;
+5. crée la base `poc_olap` si elle n'existe pas et vérifie les volumes chargés.
+
+L'import est rejouable : le schéma `raw` est recréé dans une transaction et le schéma `olap` reste intact.
+
+### Cibles Make
+
+```bash
+make help      # liste les cibles disponibles
+make env       # crée .env depuis .env.example s'il est absent
+make install   # installe les dépendances Python avec uv sync
+make up        # démarre PostgreSQL et pgAdmin et attend qu'ils soient prêts
+make import    # enchaîne env, install, up puis l'import dans raw
+```
+
+### Configuration
+
+La configuration locale se trouve dans `.env`, non versionné. Il est créé depuis `.env.example` par `make env` ou `make import`.
+
+| Variable | Valeur par défaut | Rôle |
+| --- | --- | --- |
+| `DB_HOST` | `localhost` | Hôte PostgreSQL |
+| `DB_PORT` | `5432` | Port PostgreSQL |
+| `DB_USER` | `postgres` | Utilisateur PostgreSQL |
+| `DB_PASSWORD` | `postgres` | Mot de passe PostgreSQL |
+| `DB_NAME` | `poc_olap` | Base de données cible |
+| `SOURCE_URL` | URL de la PJ2 dans `.env.example` | URL de téléchargement du classeur, utilisée seulement s'il est absent localement |
+
+Le classeur est enregistré sous `Resources/Extraction cube OLAP - 2024.08.14.xlsx`. Ce fichier n'est pas versionné (`Resources/*.xlsx` est dans `.gitignore`).
+
+### Services locaux
+
+- PostgreSQL : `127.0.0.1:5432`, base `poc_olap`
+- pgAdmin : `http://localhost:5050`
+
+Les identifiants par défaut sont définis dans `compose.yml` et `.env.example`.
+
+### Vérifier l'import
+
+Volumes attendus après l'import : 41 377 lignes pour `raw.vente_detail`, 18 040 pour `raw.produits`, 2 297 pour `raw.clients`, 1 999 pour `raw.calendrier` et 56 pour `raw.employe`.
+
+```sql
+-- Tables du schéma raw
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'raw'
+ORDER BY table_name;
+
+-- Volumes chargés
+SELECT COUNT(*) AS lignes FROM raw.vente_detail;
+SELECT COUNT(*) AS lignes FROM raw.produits;
+SELECT COUNT(*) AS lignes FROM raw.clients;
+SELECT COUNT(*) AS lignes FROM raw.calendrier;
+SELECT COUNT(*) AS lignes FROM raw.employe;
+
+-- Exemple de lecture d'une colonne dont le nom contient un espace
+SELECT "Date achat", "EAN"
+FROM raw.vente_detail
+LIMIT 5;
+```
