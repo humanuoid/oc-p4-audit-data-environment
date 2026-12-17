@@ -1,0 +1,11 @@
+---
+config:
+  theme: neutral
+---
+erDiagram
+    calendrier ||--o{ clients : "date_inscription"
+    calendrier ||--o{ employe : "date_debut"
+    calendrier ||--o{ vente_detail : "Date achat"
+    clients ||--o{ vente_detail : "CUSTOMER_ID"
+    employe ||--o{ vente_detail : "id_employe"
+    produits ||--o{ vente_detail : "EAN"

@@ -102,14 +102,16 @@ LIMIT 5;
 
 ## Diagrammes Mermaid
 
-Les schémas sont écrits en Mermaid dans `docs/architecture/` et rendus avec la CLI Mermaid installée via npm.
+Les schémas sont écrits en Mermaid dans `docs/architecture/` et `docs/donnees/`, puis rendus avec la CLI Mermaid installée via npm.
 
 Prérequis : Node.js et npm.
 
 ```bash
-npm install       # installe la CLI Mermaid
-npm run diagram   # génère les versions SVG et PNG du schéma d'architecture
+npm install                     # installe la CLI Mermaid
+npm run diagram                 # génère tous les diagrammes
+npm run diagram:architecture    # schéma de l'architecture de l'entreprise
+npm run diagram:donnees         # relations entre les tables de l'extraction
 ```
 
-- Source : `docs/architecture/architecture.mmd`
-- Sorties générées : `docs/architecture/architecture.svg` et `docs/architecture/architecture.png`
+- Architecture : source `docs/architecture/architecture.mmd`, sorties `architecture.svg` et `architecture.png`, documentation `docs/architecture/README.md`.
+- Données : source `docs/donnees/relations.mmd`, sorties `relations.svg` et `relations.png`, documentation `docs/donnees/README.md`.
