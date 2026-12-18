@@ -12,11 +12,11 @@ from dotenv import load_dotenv
 from openpyxl.utils.datetime import to_excel
 from psycopg import sql
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 
 SOURCE_URL = os.getenv("SOURCE_URL")
-RAW_FILE = PROJECT_ROOT / "Resources" / "Extraction cube OLAP - 2024.08.14.xlsx"
+RAW_FILE = PROJECT_ROOT / "resources" / "extraction-cube-olap-2024-08-14.xlsx"
 
 # Feuille Excel -> table du schéma raw
 SHEETS = {

@@ -19,10 +19,10 @@ up: ## Démarre PostgreSQL et pgAdmin avec Docker
 	docker compose up -d --wait
 
 import: env install up ## Crée .env, installe les dépendances, démarre Docker et importe les données
-	uv run python scripts/import_raw.py
+	uv run python src/ingestion/import_raw.py
 
 create-olap: env up ## Recrée le schéma olap et crée ses tables
-	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < docs/data/OLAP/create_tables.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/olap/create_tables.sql
 
 load-olap: create-olap ## Recrée le schéma olap et charge ses données depuis raw
-	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < docs/data/OLAP/load_data.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/olap/load_data.sql

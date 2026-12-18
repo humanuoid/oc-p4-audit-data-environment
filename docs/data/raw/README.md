@@ -2,9 +2,9 @@
 
 Ce document décrit le contenu et l'organisation des données de l'extraction à plat de la base OLAP (PJ2 de la mission 1). Il présente les observations faites sur les données existantes, sans proposition de correction ni de modélisation.
 
-Le détail colonne par colonne et les règles associées figurent dans le classeur [Dictionnaire des données.xlsx](Dictionnaire%20des%20données.xlsx).
+Le détail colonne par colonne et les règles associées figurent dans le classeur [dictionnaire-donnees.xlsx](dictionnaire-donnees.xlsx).
 
-Toutes les valeurs chiffrées citées dans ce document et dans le dictionnaire sont justifiées par les requêtes de [verifications.sql](verifications.sql).
+Toutes les valeurs chiffrées citées dans ce document et dans le dictionnaire sont justifiées par les requêtes de [raw_verifications.sql](../../../sql/audit/raw_verifications.sql).
 
 Schéma Mermaid : [relations.mmd](relations.mmd) (source) et [relations.svg](relations.svg) (version rendue).
 
@@ -41,7 +41,7 @@ SELECT DATE '1899-12-30' + "date"::int AS date_calculee
 FROM raw.calendrier;
 ```
 
-Les exemples de conversion cités dans le dictionnaire sont vérifiés dans [verifications.sql](verifications.sql) : `43831` correspond au 2020-01-01 et `45518` au 2024-08-14. Toutes les dates de cette extraction sont postérieures à février 1900.
+Les exemples de conversion cités dans le dictionnaire sont vérifiés dans [raw_verifications.sql](../../../sql/audit/raw_verifications.sql) : `43831` correspond au 2020-01-01 et `45518` au 2024-08-14. Toutes les dates de cette extraction sont postérieures à février 1900.
 
 ## Clients
 

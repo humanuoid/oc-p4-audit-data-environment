@@ -3,7 +3,7 @@
 -- Base : poc_olap
 -- Schéma : raw
 -- Requêtes en lecture seule qui justifient les chiffres et observations du
--- README des données et du classeur Dictionnaire des données.xlsx.
+-- README des données et du classeur dictionnaire-donnees.xlsx.
 
 -- ============================================================
 -- 1. STRUCTURE ET VOLUMÉTRIE

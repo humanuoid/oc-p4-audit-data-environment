@@ -10,8 +10,8 @@ node_modules/
 .env
 
 # Fichiers de données téléchargés (non versionnés)
-Resources/*.xlsx
-Resources/.poc_olap_*.part
+resources/*.xlsx
+resources/.poc_olap_*.part
 
 # macOS
 .DS_Store

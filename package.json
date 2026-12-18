@@ -5,8 +5,8 @@
   "description": "POC OLAP SuperSmartMarket (P4) - outils de documentation",
   "scripts": {
     "diagram:architecture": "mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.svg && mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.png -b white -s 2",
-    "diagram:raw": "mmdc -i docs/data/RAW/relations.mmd -o docs/data/RAW/relations.svg && mmdc -i docs/data/RAW/relations.mmd -o docs/data/RAW/relations.png -b white -s 2",
-    "diagram:olap": "mmdc -i docs/data/OLAP/schema-relationnel.mmd -o docs/data/OLAP/schema-relationnel.svg && mmdc -i docs/data/OLAP/schema-relationnel.mmd -o docs/data/OLAP/schema-relationnel.png -b white -s 2",
+    "diagram:raw": "mmdc -i docs/data/raw/relations.mmd -o docs/data/raw/relations.svg && mmdc -i docs/data/raw/relations.mmd -o docs/data/raw/relations.png -b white -s 2",
+    "diagram:olap": "mmdc -i docs/data/olap/schema-relationnel.mmd -o docs/data/olap/schema-relationnel.svg && mmdc -i docs/data/olap/schema-relationnel.mmd -o docs/data/olap/schema-relationnel.png -b white -s 2",
     "diagram": "npm run diagram:architecture && npm run diagram:raw && npm run diagram:olap"
   },
   "devDependencies": {
