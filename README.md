@@ -174,8 +174,8 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 | Dossier | Rôle |
 | --- | --- |
 | `src/` | Code Python exécutable ; l'ingestion des données se trouve dans `src/ingestion/`. |
-| `sql/` | Scripts SQL exécutés sur PostgreSQL : `sql/audit/` pour les vérifications et `sql/olap/` pour la création et le chargement du modèle. |
-| `docs/` | Documentation et analyses du projet. |
+| `sql/` | Scripts SQL exécutés sur PostgreSQL : `sql/audit/` pour les vérifications, `sql/olap/` pour la création et le chargement du modèle et `sql/queries/` pour les requêtes métier. |
+| `docs/` | Documentation et analyses du projet, dont [les résultats du chiffre d'affaires](docs/queries/revenue.md). |
 | `resources/` | Fichiers fournis ou téléchargés, conservés comme sources. |
 | `deliverables/` | Livrables finaux OpenClassrooms, créé au moment de leur préparation. |
 
@@ -200,11 +200,13 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 │       │   ├── relations.png
 │       │   ├── relations.svg
 │       │   └── README.md
-│       └── olap/
-│           ├── README.md
-│           ├── schema-relationnel.mmd
-│           ├── schema-relationnel.png
-│           └── schema-relationnel.svg
+│       ├── olap/
+│       │   ├── README.md
+│       │   ├── schema-relationnel.mmd
+│       │   ├── schema-relationnel.png
+│       │   └── schema-relationnel.svg
+│       └── queries/
+│           └── revenue.md
 ├── package-lock.json
 ├── package.json
 ├── pyproject.toml
@@ -213,9 +215,11 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 │   ├── audit/
 │   │   ├── olap_verifications.sql
 │   │   └── raw_verifications.sql
-│   └── olap/
-│       ├── create_tables.sql
-│       └── load_data.sql
+│   ├── olap/
+│   │   ├── create_tables.sql
+│   │   └── load_data.sql
+│   └── queries/
+│       └── revenue_queries.sql
 ├── src/
 │   └── ingestion/
 │       └── import_raw.py
