@@ -22,7 +22,7 @@ Elle contient deux schémas :
 | `raw` | Zone d'atterrissage | 5 tables texte issues directement des feuilles du classeur, sans contrainte ni transformation |
 | `olap` | Modèle cible | 4 tables : les dimensions `customers`, `employees`, `products` et la table de faits `sales`, décrites dans [docs/data/OLAP/README.md](data/OLAP/README.md) |
 
-Le script [data/OLAP/create_tables.sql](data/OLAP/create_tables.sql), exécuté par `make create-olap`, recrée le schéma `olap` et crée les quatre tables avec leurs contraintes. Leur chargement sera réalisé dans une étape ultérieure.
+Le script [data/OLAP/create_tables.sql](data/OLAP/create_tables.sql), exécuté par `make create-olap`, recrée le schéma `olap` et crée les quatre tables avec leurs contraintes. Le script [data/OLAP/load_data.sql](data/OLAP/load_data.sql), exécuté par `make load-olap`, charge ensuite ces tables depuis `raw`.
 
 ## Organisation de la documentation
 
@@ -30,7 +30,7 @@ Le script [data/OLAP/create_tables.sql](data/OLAP/create_tables.sql), exécuté 
 | --- | --- |
 | `architecture/` | Architecture existante de l'entreprise. |
 | `data/RAW/` | Analyse de l'extraction à plat : contenu, dictionnaire des données, relations entre les tables et requêtes de vérification. |
-| `data/OLAP/` | Schéma relationnel cible du schéma `olap`. |
+| `data/OLAP/` | Schéma relationnel cible du schéma `olap` et son chargement depuis `raw`. |
 
 ## Source des données
 
@@ -74,6 +74,8 @@ En cas d'erreur pendant l'import, la transaction est annulée et l'état précé
 
 La cible `make create-olap` exécute ensuite [data/OLAP/create_tables.sql](data/OLAP/create_tables.sql). Elle recrée le schéma `olap` et ses quatre tables dans une transaction, sans modifier `raw`. Toute donnée déjà présente dans `olap` est supprimée.
 
+La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatre tables vides, puis exécute [data/OLAP/load_data.sql](data/OLAP/load_data.sql) dans une transaction pour les charger depuis `raw`. Elle est rejouable et produit le même résultat, sans doublon. Le schéma `raw` n'est pas modifié. Si le chargement échoue, ses insertions sont annulées, mais les données `olap` précédentes ont déjà été supprimées par la recréation des tables.
+
 ## Structure des fichiers
 
 ```text
@@ -100,6 +102,7 @@ La cible `make create-olap` exécute ensuite [data/OLAP/create_tables.sql](data/
 │       │   └── verifications.sql
 │       └── OLAP/
 │           ├── create_tables.sql
+│           ├── load_data.sql
 │           ├── README.md
 │           ├── schema-relationnel.mmd
 │           ├── schema-relationnel.png
@@ -115,7 +118,6 @@ La cible `make create-olap` exécute ensuite [data/OLAP/create_tables.sql](data/
 
 ## Étapes suivantes
 
-1. Charger les tables du schéma `olap` à partir des tables `raw` : conversion des dates et anonymisation des employés.
-2. Répondre aux questions d'Hugo avec des requêtes SQL : chiffre d'affaires du 14 août, top 10 des clients, part du chiffre d'affaires par employé.
-3. Intégrer `Logs.xlsx` et analyser les modifications de la base.
-4. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées.
+1. Répondre aux questions d'Hugo avec des requêtes SQL : chiffre d'affaires du 14 août, top 10 des clients, part du chiffre d'affaires par employé.
+2. Intégrer `Logs.xlsx` et analyser les modifications de la base.
+3. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées.

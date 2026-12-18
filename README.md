@@ -32,7 +32,7 @@ Depuis la racine du projet :
 
 ```bash
 make import
-make create-olap
+make load-olap
 ```
 
 Ces commandes :
@@ -42,11 +42,11 @@ Ces commandes :
 3. démarrent PostgreSQL et pgAdmin avec `docker compose up -d --wait` ;
 4. téléchargent le classeur s'il est absent, le lisent et importent les 5 feuilles dans le schéma `raw` ;
 5. créent la base `poc_olap` si elle n'existe pas et vérifient les volumes chargés ;
-6. recréent le schéma `olap` et créent ses 4 tables avec leurs contraintes.
+6. recréent le schéma `olap`, créent ses 4 tables avec leurs contraintes et chargent leurs données depuis `raw`.
 
 L'import est rejouable : le schéma `raw` est recréé dans une transaction et le schéma `olap` reste intact.
 
-La création du schéma `olap` est également rejouable. Attention : `make create-olap` supprime les tables et les données existantes dans `olap`, puis recrée des tables vides. Le schéma `raw` n'est pas modifié.
+Le chargement du schéma `olap` est également rejouable. Attention : `make load-olap` supprime les tables et les données existantes dans `olap`, les recrée, puis les recharge depuis `raw`. Une exécution produit donc toujours le même résultat, sans doublon. Le schéma `raw` n'est pas modifié. La cible `make create-olap` reste disponible pour créer uniquement les 4 tables vides.
 
 ### Cibles Make
 
@@ -57,6 +57,7 @@ make install      # installe les dépendances Python avec uv sync
 make up           # démarre PostgreSQL et pgAdmin et attend qu'ils soient prêts
 make import       # enchaîne env, install, up puis l'import dans raw
 make create-olap  # recrée le schéma olap et crée ses 4 tables
+make load-olap    # recrée le schéma olap et charge ses 4 tables depuis raw
 ```
 
 ### Configuration
@@ -85,6 +86,8 @@ Les identifiants par défaut sont définis dans `compose.yml` et `.env.example`.
 
 Volumes attendus après l'import : 41 377 lignes pour `raw.vente_detail`, 18 040 pour `raw.produits`, 2 297 pour `raw.clients`, 1 999 pour `raw.calendrier` et 56 pour `raw.employe`.
 
+Volumes attendus après `make load-olap` : 2 297 lignes pour `olap.customers`, 56 pour `olap.employees`, 18 040 pour `olap.products` et 41 377 pour `olap.sales`.
+
 ```sql
 -- Tables du schéma raw
 SELECT table_name
@@ -98,12 +101,18 @@ FROM information_schema.tables
 WHERE table_schema = 'olap'
 ORDER BY table_name;
 
--- Volumes chargés
+-- Volumes chargés dans raw
 SELECT COUNT(*) AS lignes FROM raw.vente_detail;
 SELECT COUNT(*) AS lignes FROM raw.produits;
 SELECT COUNT(*) AS lignes FROM raw.clients;
 SELECT COUNT(*) AS lignes FROM raw.calendrier;
 SELECT COUNT(*) AS lignes FROM raw.employe;
+
+-- Volumes chargés dans olap
+SELECT COUNT(*) AS lignes FROM olap.customers;
+SELECT COUNT(*) AS lignes FROM olap.employees;
+SELECT COUNT(*) AS lignes FROM olap.products;
+SELECT COUNT(*) AS lignes FROM olap.sales;
 
 -- Exemple de lecture d'une colonne dont le nom contient un espace
 SELECT "Date achat", "EAN"
