@@ -20,9 +20,17 @@ Elle contient deux schémas :
 | Schéma | Rôle | Contenu |
 | --- | --- | --- |
 | `raw` | Zone d'atterrissage | 5 tables texte issues directement des feuilles du classeur, sans contrainte ni transformation |
-| `olap` | Modèle cible | Vide pour l'instant ; accueillera les dimensions, la table de faits, les contraintes et les clés étrangères |
+| `olap` | Modèle cible | 4 tables : les dimensions `customers`, `employees`, `products` et la table de faits `sales`, décrites dans [docs/data/OLAP/README.md](data/OLAP/README.md) |
 
-Le schéma `olap` est créé dès maintenant pour être prêt, mais il sera rempli dans une étape ultérieure.
+Le schéma `olap` est créé dès maintenant pour être prêt ; les tables seront créées et chargées dans une étape ultérieure.
+
+## Organisation de la documentation
+
+| Dossier | Contenu |
+| --- | --- |
+| `architecture/` | Architecture existante de l'entreprise. |
+| `data/RAW/` | Analyse de l'extraction à plat : contenu, dictionnaire des données, relations entre les tables et requêtes de vérification. |
+| `data/OLAP/` | Schéma relationnel cible du schéma `olap`. |
 
 ## Source des données
 
@@ -74,7 +82,25 @@ En cas d'erreur pendant l'import, la transaction est annulée et l'état précé
 ├── README.md
 ├── compose.yml
 ├── docs/
-│   └── README.md
+│   ├── README.md
+│   ├── architecture/
+│   │   ├── architecture.mmd
+│   │   ├── architecture.png
+│   │   ├── architecture.svg
+│   │   └── README.md
+│   └── data/
+│       ├── RAW/
+│       │   ├── Dictionnaire des données.xlsx
+│       │   ├── relations.mmd
+│       │   ├── relations.png
+│       │   ├── relations.svg
+│       │   ├── README.md
+│       │   └── verifications.sql
+│       └── OLAP/
+│           ├── README.md
+│           ├── schema-relationnel.mmd
+│           ├── schema-relationnel.png
+│           └── schema-relationnel.svg
 ├── pyproject.toml
 ├── uv.lock
 ├── scripts/
@@ -86,7 +112,7 @@ En cas d'erreur pendant l'import, la transaction est annulée et l'état précé
 
 ## Étapes suivantes
 
-1. Modéliser le schéma `olap` à partir des tables `raw` : identifier les clés, les dimensions et la table de faits, puis définir les contraintes.
+1. Créer et charger les tables du schéma `olap` à partir des tables `raw` : contraintes, clés étrangères, conversion des dates et anonymisation des employés.
 2. Répondre aux questions d'Hugo avec des requêtes SQL : chiffre d'affaires du 14 août, top 10 des clients, part du chiffre d'affaires par employé.
 3. Intégrer `Logs.xlsx` et analyser les modifications de la base.
 4. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées.

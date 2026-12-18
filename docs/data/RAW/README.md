@@ -67,7 +67,7 @@ Les exemples de conversion cités dans le dictionnaire sont vérifiés dans [ver
 
 - 41 377 lignes, 6 colonnes.
 - 41 377 `ID_BDD` distincts.
-- 1 808 tickets distincts.
+- 1 808 numéros de ticket distincts, mais 2 297 couples (client, numéro de ticket) distincts : un même numéro peut concerner plusieurs clients.
 - Chaque ligne porte un identifiant unique `ID_BDD` et associe un client, un employé, un produit, une date d'achat et un ticket.
 - La table ne contient ni colonne de quantité ni colonne de montant.
 - Une seule date d'achat est présente dans l'extraction : `45518`, soit le 2024-08-14.

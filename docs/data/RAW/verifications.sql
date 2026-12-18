@@ -206,9 +206,12 @@ SELECT
     MAX(LENGTH("EAN")) AS ean_longueur_max
 FROM raw.vente_detail;
 
--- Tickets et dates d'achat
+-- Numéros de ticket, tickets et dates d'achat
+-- Un même numéro de ticket peut concerner plusieurs clients : le numéro seul
+-- ne suffit pas à identifier un ticket.
 SELECT
-    COUNT(DISTINCT "ID ticket") AS tickets_distincts,
+    COUNT(DISTINCT "ID ticket") AS numeros_ticket_distincts,
+    COUNT(DISTINCT ("CUSTOMER_ID", "ID ticket")) AS tickets_distincts,
     MIN(LENGTH("ID ticket")) AS ticket_longueur_min,
     MAX(LENGTH("ID ticket")) AS ticket_longueur_max,
     COUNT(*) FILTER (WHERE "ID ticket" ~ '^t_[0-9]+$') AS tickets_format_t,

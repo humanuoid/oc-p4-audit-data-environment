@@ -1,0 +1,33 @@
+---
+config:
+  theme: neutral
+---
+erDiagram
+    customers ||--o{ sales : "customer_id"
+    employees ||--o{ sales : "employee_id"
+    products ||--o{ sales : "ean"
+
+    customers {
+        char id PK "17 caractères"
+        date registration_date "date d'inscription"
+    }
+    employees {
+        char id PK "32 caractères"
+        varchar pseudonym UK "pseudonyme généré"
+        date start_date "date de début"
+    }
+    products {
+        varchar ean PK "13 caractères maximum"
+        varchar name "libellé"
+        varchar category "catégorie"
+        varchar department "rayon"
+        numeric price "prix unitaire"
+    }
+    sales {
+        varchar id PK "35 caractères maximum"
+        char customer_id FK "client"
+        char employee_id FK "employé"
+        varchar ean FK "produit"
+        date purchase_date "date d'achat"
+        varchar ticket_number "numéro de ticket"
+    }

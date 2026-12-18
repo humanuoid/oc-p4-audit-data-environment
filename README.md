@@ -15,7 +15,7 @@ Audit d’une architecture de données existante, analyse des logs et recommanda
 
 ## POC OLAP
 
-Le prototype local utilise PostgreSQL via Docker, avec la base `poc_olap` organisée en deux schémas : `raw` pour l'import brut du classeur Excel et `olap` pour le modèle relationnel à venir.
+Le prototype local utilise PostgreSQL via Docker, avec la base `poc_olap` organisée en deux schémas : `raw` pour l'import brut du classeur Excel et `olap` pour le modèle relationnel cible.
 
 L'approche, les choix d'import et l'organisation du POC sont décrits dans [docs/README.md](docs/README.md).
 
@@ -102,7 +102,7 @@ LIMIT 5;
 
 ## Diagrammes Mermaid
 
-Les schémas sont écrits en Mermaid dans `docs/architecture/` et `docs/donnees/`, puis rendus avec la CLI Mermaid installée via npm.
+Les schémas sont écrits en Mermaid dans `docs/architecture/` et `docs/data/`, puis rendus avec la CLI Mermaid installée via npm.
 
 Prérequis : Node.js et npm.
 
@@ -110,8 +110,10 @@ Prérequis : Node.js et npm.
 npm install                     # installe la CLI Mermaid
 npm run diagram                 # génère tous les diagrammes
 npm run diagram:architecture    # schéma de l'architecture de l'entreprise
-npm run diagram:donnees         # relations entre les tables de l'extraction
+npm run diagram:raw             # relations entre les tables de l'extraction
+npm run diagram:olap            # schéma relationnel du schéma olap
 ```
 
 - Architecture : source `docs/architecture/architecture.mmd`, sorties `architecture.svg` et `architecture.png`, documentation `docs/architecture/README.md`.
-- Données : source `docs/donnees/relations.mmd`, sorties `relations.svg` et `relations.png`, documentation `docs/donnees/README.md`.
+- RAW : source `docs/data/RAW/relations.mmd`, sorties `relations.svg` et `relations.png`, documentation `docs/data/RAW/README.md`.
+- OLAP : source `docs/data/OLAP/schema-relationnel.mmd`, sorties `schema-relationnel.svg` et `schema-relationnel.png`, documentation `docs/data/OLAP/README.md`.
