@@ -22,7 +22,7 @@ Elle contient deux schémas :
 | `raw` | Zone d'atterrissage | 5 tables texte issues directement des feuilles du classeur, sans contrainte ni transformation |
 | `olap` | Modèle cible | 4 tables : les dimensions `customers`, `employees`, `products` et la table de faits `sales`, décrites dans [docs/data/OLAP/README.md](data/OLAP/README.md) |
 
-Le schéma `olap` est créé dès maintenant pour être prêt ; les tables seront créées et chargées dans une étape ultérieure.
+Le script [data/OLAP/create_tables.sql](data/OLAP/create_tables.sql), exécuté par `make create-olap`, recrée le schéma `olap` et crée les quatre tables avec leurs contraintes. Leur chargement sera réalisé dans une étape ultérieure.
 
 ## Organisation de la documentation
 
@@ -72,6 +72,8 @@ Le script `scripts/import_raw.py`, exposé par la cible `make import`, est le po
 
 En cas d'erreur pendant l'import, la transaction est annulée et l'état précédent de `raw` est conservé. Une deuxième exécution produit donc le même résultat, sans doublon.
 
+La cible `make create-olap` exécute ensuite [data/OLAP/create_tables.sql](data/OLAP/create_tables.sql). Elle recrée le schéma `olap` et ses quatre tables dans une transaction, sans modifier `raw`. Toute donnée déjà présente dans `olap` est supprimée.
+
 ## Structure des fichiers
 
 ```text
@@ -97,6 +99,7 @@ En cas d'erreur pendant l'import, la transaction est annulée et l'état précé
 │       │   ├── README.md
 │       │   └── verifications.sql
 │       └── OLAP/
+│           ├── create_tables.sql
 │           ├── README.md
 │           ├── schema-relationnel.mmd
 │           ├── schema-relationnel.png
@@ -112,7 +115,7 @@ En cas d'erreur pendant l'import, la transaction est annulée et l'état précé
 
 ## Étapes suivantes
 
-1. Créer et charger les tables du schéma `olap` à partir des tables `raw` : contraintes, clés étrangères, conversion des dates et anonymisation des employés.
+1. Charger les tables du schéma `olap` à partir des tables `raw` : conversion des dates et anonymisation des employés.
 2. Répondre aux questions d'Hugo avec des requêtes SQL : chiffre d'affaires du 14 août, top 10 des clients, part du chiffre d'affaires par employé.
 3. Intégrer `Logs.xlsx` et analyser les modifications de la base.
 4. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées.

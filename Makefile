@@ -1,5 +1,10 @@
+-include .env
+
+DB_NAME ?= poc_olap
+DB_USER ?= postgres
+
 .DEFAULT_GOAL := help
-.PHONY: help env install up import
+.PHONY: help env install up import create-olap
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -15,3 +20,6 @@ up: ## Démarre PostgreSQL et pgAdmin avec Docker
 
 import: env install up ## Crée .env, installe les dépendances, démarre Docker et importe les données
 	uv run python scripts/import_raw.py
+
+create-olap: env up ## Recrée le schéma olap et crée ses tables
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < docs/data/OLAP/create_tables.sql

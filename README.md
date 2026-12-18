@@ -32,26 +32,31 @@ Depuis la racine du projet :
 
 ```bash
 make import
+make create-olap
 ```
 
-Cette commande :
+Ces commandes :
 
-1. crée `.env` à partir de `.env.example` s'il est absent ;
-2. installe les dépendances Python avec `uv sync` ;
-3. démarre PostgreSQL et pgAdmin avec `docker compose up -d --wait` ;
-4. télécharge le classeur s'il est absent, le lit et importe les 5 feuilles dans le schéma `raw` ;
-5. crée la base `poc_olap` si elle n'existe pas et vérifie les volumes chargés.
+1. créent `.env` à partir de `.env.example` s'il est absent ;
+2. installent les dépendances Python avec `uv sync` ;
+3. démarrent PostgreSQL et pgAdmin avec `docker compose up -d --wait` ;
+4. téléchargent le classeur s'il est absent, le lisent et importent les 5 feuilles dans le schéma `raw` ;
+5. créent la base `poc_olap` si elle n'existe pas et vérifient les volumes chargés ;
+6. recréent le schéma `olap` et créent ses 4 tables avec leurs contraintes.
 
 L'import est rejouable : le schéma `raw` est recréé dans une transaction et le schéma `olap` reste intact.
+
+La création du schéma `olap` est également rejouable. Attention : `make create-olap` supprime les tables et les données existantes dans `olap`, puis recrée des tables vides. Le schéma `raw` n'est pas modifié.
 
 ### Cibles Make
 
 ```bash
-make help      # liste les cibles disponibles
-make env       # crée .env depuis .env.example s'il est absent
-make install   # installe les dépendances Python avec uv sync
-make up        # démarre PostgreSQL et pgAdmin et attend qu'ils soient prêts
-make import    # enchaîne env, install, up puis l'import dans raw
+make help         # liste les cibles disponibles
+make env          # crée .env depuis .env.example s'il est absent
+make install      # installe les dépendances Python avec uv sync
+make up           # démarre PostgreSQL et pgAdmin et attend qu'ils soient prêts
+make import       # enchaîne env, install, up puis l'import dans raw
+make create-olap  # recrée le schéma olap et crée ses 4 tables
 ```
 
 ### Configuration
@@ -76,7 +81,7 @@ Le classeur est enregistré sous `Resources/Extraction cube OLAP - 2024.08.14.xl
 
 Les identifiants par défaut sont définis dans `compose.yml` et `.env.example`.
 
-### Vérifier l'import
+### Vérifier le prototype
 
 Volumes attendus après l'import : 41 377 lignes pour `raw.vente_detail`, 18 040 pour `raw.produits`, 2 297 pour `raw.clients`, 1 999 pour `raw.calendrier` et 56 pour `raw.employe`.
 
@@ -85,6 +90,12 @@ Volumes attendus après l'import : 41 377 lignes pour `raw.vente_detail`, 18 040
 SELECT table_name
 FROM information_schema.tables
 WHERE table_schema = 'raw'
+ORDER BY table_name;
+
+-- Tables du schéma olap
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'olap'
 ORDER BY table_name;
 
 -- Volumes chargés
