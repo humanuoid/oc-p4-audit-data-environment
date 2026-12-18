@@ -16,4 +16,5 @@ Schéma relationnel cible du schéma `olap`. Source Mermaid : [schema-relationne
 
 - [Analyse de l'extraction](../raw/README.md)
 - [Dictionnaire des données](../raw/dictionnaire-donnees.xlsx)
-- [Vérifications SQL](../../../sql/audit/raw_verifications.sql)
+- [Vérifications SQL de l'extraction](../../../sql/audit/raw_verifications.sql)
+- [Contrôle de présence des données dans olap](../../../sql/audit/olap_verifications.sql)

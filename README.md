@@ -91,6 +91,8 @@ Volumes attendus après l'import : 41 377 lignes pour `raw.vente_detail`, 18 040
 
 Volumes attendus après `make load-olap` : 2 297 lignes pour `olap.customers`, 56 pour `olap.employees`, 18 040 pour `olap.products` et 41 377 pour `olap.sales`.
 
+Le script [sql/audit/olap_verifications.sql](sql/audit/olap_verifications.sql) contrôle, pour chacune des quatre tables reprises dans `olap`, que chaque ligne de `raw` se retrouve à l'identique dans `olap` après les conversions prévues. Il renvoie les volumes, les lignes absentes dans chaque sens et un résultat `OK` ou `ECHEC`.
+
 ```sql
 -- Tables du schéma raw
 SELECT table_name
@@ -209,6 +211,7 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 ├── uv.lock
 ├── sql/
 │   ├── audit/
+│   │   ├── olap_verifications.sql
 │   │   └── raw_verifications.sql
 │   └── olap/
 │       ├── create_tables.sql
