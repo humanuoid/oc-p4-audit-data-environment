@@ -10,7 +10,7 @@ Audit d’une architecture de données existante, analyse des logs et recommanda
 
 ## Livrables
 
-- Un support de présentation au format PPT.
+- Un support de présentation, reconstruit en reveal.js à partir du template OpenClassrooms et exporté en PDF.
 - Un rapport d'audit au format PDF.
 
 ## POC OLAP
@@ -29,6 +29,7 @@ L'objectif est de disposer d'une base locale reproductible contenant une couche 
 - Docker avec Docker Compose
 - `uv` pour l'environnement Python
 - `make`
+- Node.js et npm pour le support de présentation et les diagrammes Mermaid
 - Un accès réseau pour télécharger le classeur, uniquement s'il n'est pas déjà présent dans `resources/`
 
 ### Démarrage rapide
@@ -61,6 +62,9 @@ make up           # démarre PostgreSQL et pgAdmin et attend qu'ils soient prêt
 make import       # enchaîne env, install, up puis l'import dans raw
 make create-olap  # recrée le schéma olap et crée ses 4 tables
 make load-olap    # recrée le schéma olap et charge ses 4 tables depuis raw
+make slides        # sert le deck reveal.js sur http://localhost:4173/
+make slides-vendor # prépare le deck : copie reveal.js et construit les polices
+make slides-pdf    # ouvre le deck prêt pour l'export PDF (?print-pdf)
 ```
 
 ### Configuration
@@ -186,6 +190,7 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 ├── Makefile
 ├── README.md
 ├── compose.yml
+├── deliverables/                             (non versionné, rempli par l'export PDF du deck)
 ├── docs/
 │   ├── README.md
 │   ├── architecture/
@@ -211,6 +216,18 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 ├── package.json
 ├── pyproject.toml
 ├── uv.lock
+├── presentation/
+│   ├── index.html                            (16 slides reveal.js)
+│   ├── css/
+│   │   └── theme/charte.css                   (thème charte du deck)
+│   ├── src/
+│   │   └── main.js                           (imports JS des polices @fontsource)
+│   ├── dist/                                 (non versionné : build esbuild des polices)
+│   ├── assets/
+│   │   └── diagrams/                         (SVG copiés depuis docs/ + vue simplifiée du schéma olap)
+│   ├── scripts/
+│   │   └── copy-slides-vendor.mjs
+│   └── vendor/                               (non versionné : copie reveal.js, make slides-vendor)
 ├── sql/
 │   ├── audit/
 │   │   ├── olap_verifications.sql
@@ -230,6 +247,37 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 ```
 
 Les livrables finaux seront placés dans `deliverables/` au moment de leur préparation.
+
+## Support de présentation
+
+Le support de présentation est reconstruit en [reveal.js](https://revealjs.com) à partir du template OpenClassrooms `resources/template-support-presentation.pptx` : mêmes gabarits (couverture, section, contenu), polices Montserrat et Lato, palette bleu `#058DC7`, bandes diagonales décoratives, format 16:9. Il fonctionne entièrement hors ligne : reveal.js est copié dans `presentation/vendor/` et les polices Montserrat et Lato sont importées en JS depuis les paquets npm `@fontsource` installés localement, puis assemblées par esbuild — aucune requête réseau. `presentation/vendor/` et `presentation/dist/` ne sont pas versionnés : tout est régénéré par `make slides-vendor`.
+
+Les 16 slides suivent le déroulé du template : mission, analyse de la base (architecture, dictionnaire, schéma relationnel), prototype, requêtes SQL avec les résultats réels du 14 août 2024, puis les slides d'analyse des logs et de recommandations — pour l'instant des gabarits vides clairement marqués « À compléter », en attente des missions 2 et 3.
+
+```bash
+npm install         # installe reveal.js, les polices @fontsource et esbuild
+make slides-vendor  # copie reveal.js et construit les polices
+make slides         # sert le deck sur http://localhost:4173/ (127.0.0.1)
+```
+
+Le deck est alors sur http://localhost:4173/.
+
+Export PDF (`make slides-pdf`) : la cible ouvre le deck en mode impression
+reveal.js (`index.html?print-pdf`) dans le navigateur ; dans la boîte de
+dialogue d'impression, destination « Enregistrer au format PDF », marges à
+« aucune », « graphiques d'arrière-plan » cochés — reveal pose automatiquement
+une taille de page 16:9. Enregistrer sous
+`deliverables/support-audit-cube-olap.pdf`.
+
+Détails :
+
+- `presentation/index.html` : les 16 slides et la configuration reveal (numérotation, ancres, fragments, notes présentateur via la touche `S`).
+- `presentation/css/theme/charte.css` : le thème charte, reconstitué depuis le XML du PPTX.
+- `presentation/assets/diagrams/` : SVG copiés depuis `docs/`, plus `schema-olap-apercu.mmd` — une vue simplifiée du schéma `olap` (tables et clés uniquement) rendue par `npx mmdc`, assez lisible à l'échelle d'une slide ; le schéma complet reste dans `docs/data/olap/`.
+- Netteté Safari/WebKit : reveal ajuste le deck avec un `transform: scale()` que WebKit rastérise une seule fois avant de le réduire au GPU — à échelle fractionnaire, tout le texte devient flou (Firefox et Chromium re-rastérisent, eux, à la taille finale). Un script en fin d'`index.html` remplace ce transform par un `zoom` CSS équivalent ; comme la fonction de layout de reveal réécrit les styles de `.slides` à chaque changement de slide, un `MutationObserver` reprend la main après chaque réécriture : la netteté tient à travers la navigation, les fragments, l'overview et les redimensionnements.
+- `presentation/scripts/copy-slides-vendor.mjs` : copie les fichiers `dist` de reveal.js depuis `node_modules/` vers `presentation/vendor/`. À rejouer après `npm update`.
+- Polices : `presentation/src/main.js` importe les CSS `@fontsource/montserrat` et `@fontsource/lato` (subsets latin et latin-ext, graisses 400/700 + italique), à la façon documentée par Fontsource. `npm run slides:fonts` (lancé par `make slides-vendor`) les assemble avec esbuild en `presentation/dist/main.css` et `presentation/dist/assets/` ; le HTML ne référence que ce fichier construit — `presentation/dist/` n'est pas versionné (`.gitignore`).
+- Export PDF : `make slides-pdf` ouvre le deck en mode impression (`?print-pdf`) dans le navigateur ; l'impression (marges « aucune », « graphiques d'arrière-plan » activés) produit les 16 pages 16:9, à enregistrer dans `deliverables/` (non versionné : `.gitignore`).
 
 ## Diagrammes Mermaid
 
@@ -251,6 +299,6 @@ npm run diagram:olap            # schéma relationnel du schéma olap
 
 ## Étapes suivantes
 
-1. Répondre aux questions d'Hugo avec des requêtes SQL : chiffre d'affaires du 14 août, top 10 des clients, part du chiffre d'affaires par employé.
-2. Intégrer `Logs.xlsx` et analyser les modifications de la base.
-3. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées.
+1. ~~Répondre aux questions d'Hugo avec des requêtes SQL~~ : fait, résultats dans [docs/queries/revenue.md](docs/queries/revenue.md) et intégrés aux slides 7 à 9 du support.
+2. Intégrer `Logs.xlsx` et analyser les modifications de la base, puis compléter les slides 10 et 11 du support.
+3. Ajouter les mesures correctives dans le prototype : clés étrangères, contraintes, triggers, procédures stockées, puis compléter les slides 12 à 15 du support.

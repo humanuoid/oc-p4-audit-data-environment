@@ -4,7 +4,7 @@ DB_NAME ?= poc_olap
 DB_USER ?= postgres
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up import create-olap load-olap
+.PHONY: help env install up import create-olap load-olap slides slides-vendor slides-pdf
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -26,3 +26,22 @@ create-olap: env up ## Recrée le schéma olap et crée ses tables
 
 load-olap: create-olap ## Recrée le schéma olap et charge ses données depuis raw
 	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/olap/load_data.sql
+
+slides: ## Sert le support de présentation reveal.js sur http://localhost:4173/
+	@test -f presentation/vendor/reveal/reveal.js && test -f presentation/dist/main.css \
+		|| { echo "Le deck n'est pas préparé : lance d'abord make slides-vendor."; exit 1; }
+	npm run slides
+
+slides-vendor: ## Prépare le deck : copie reveal.js et construit les polices
+	npm run slides:vendor
+	npm run slides:fonts
+
+slides-pdf: ## Ouvre le deck prêt pour l'export PDF (?print-pdf) dans le navigateur
+	@curl -sf -o /dev/null http://localhost:4173/ \
+		|| { echo "Le serveur du deck n'est pas lancé : lance d'abord make slides."; exit 1; }
+	@open "http://localhost:4173/index.html?print-pdf"
+	@echo ""
+	@echo "Dans le navigateur : Cmd+P, destination « Enregistrer au format PDF »"
+	@echo "  - marges : aucune"
+	@echo "  - cocher « graphiques d'arrière-plan »"
+	@echo "Enregistrer sous deliverables/support-audit-cube-olap.pdf"

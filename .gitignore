@@ -15,3 +15,10 @@ resources/.poc_olap_*.part
 
 # macOS
 .DS_Store
+
+# Livrables générés (export PDF du support de présentation)
+deliverables/
+
+# Fichiers générés du deck (copie reveal.js, build esbuild des polices)
+presentation/vendor/
+presentation/dist/

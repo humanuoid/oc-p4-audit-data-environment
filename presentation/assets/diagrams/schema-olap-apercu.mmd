@@ -1,0 +1,26 @@
+---
+config:
+  theme: neutral
+---
+erDiagram
+    customers ||--o{ sales : "customer_id"
+    employees ||--o{ sales : "employee_id"
+    products ||--o{ sales : "ean"
+
+    customers {
+        char id PK
+    }
+    employees {
+        char id PK
+        varchar pseudonym UK
+    }
+    products {
+        varchar ean PK
+    }
+    sales {
+        varchar id PK
+        char customer_id FK
+        char employee_id FK
+        varchar ean FK
+        date purchase_date
+    }

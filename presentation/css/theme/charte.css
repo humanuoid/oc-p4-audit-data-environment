@@ -1,0 +1,630 @@
+/* ==========================================================================
+ * charte.css — thème reveal.js du support de présentation
+ * Charte reconstituée depuis resources/template-support-presentation.pptx
+ * (export Google Slides OpenClassrooms) :
+ *   - format 16:9 (10 × 5,625 pouces → canvas 1280 × 720 px, 128 px/pouce)
+ *   - polices : Montserrat (titres), Lato (corps), embarquées localement
+ *   - palette : bleu accent #058DC7, gris clair #F3F3F3, gris texte #999999,
+ *     surlignage jaune pâle #FFF2CC, texte #212121, fond blanc
+ *   - décor : bandes diagonales (wedges) aux coins, positions et tailles
+ *     reprises du XML du template (128 px/pouce)
+ *
+ * Interprétation : les bandes blanches translucides (lt1, alpha 30 %)
+ * seraient invisibles sur fond blanc ; elles sont rendues en tints bleu pâle
+ * pour retrouver l'effet de superposition visible du template d'origine.
+ * ========================================================================== */
+
+:root {
+  --oc-blue: #058dc7;
+  --oc-blue-dark: #046a8f;
+  --oc-gray-light: #f3f3f3;
+  --oc-gray-text: #999999;
+  --oc-yellow: #fff2cc;
+  --oc-ink: #212121;
+  --oc-border: #e3e6e8;
+  --font-title: "Montserrat", "Arial", sans-serif;
+  --font-body: "Lato", "Arial", sans-serif;
+}
+
+/* --- Base ------------------------------------------------------------- */
+
+.reveal {
+  font-family: var(--font-body);
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--oc-ink);
+  line-height: 1.45;
+}
+
+.reveal-viewport {
+  background: #ffffff;
+}
+
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides section {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.reveal .slides section,
+.reveal .slides section * {
+  box-sizing: border-box;
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--oc-ink);
+  text-transform: none;
+}
+
+.reveal strong {
+  font-weight: 700;
+  color: inherit;
+}
+
+.reveal em {
+  font-style: italic;
+}
+
+.reveal a {
+  color: var(--oc-blue-dark);
+  text-decoration: underline;
+}
+
+/* Numéro de slide : gris discret, sans pilule noire (le template utilise
+ * un sldNum en bas à droite). */
+.reveal .slide-number {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--oc-gray-text);
+  background: transparent;
+  bottom: 16px;
+  right: 96px;
+  padding: 0;
+}
+
+.reveal .progress {
+  color: var(--oc-blue);
+  height: 4px;
+}
+
+.reveal .controls {
+  color: var(--oc-blue);
+  opacity: 0.85;
+}
+
+/* --- Décor : bandes diagonales ---------------------------------------- */
+
+.slide-deco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.slide-deco .w-blue {
+  fill: var(--oc-blue);
+}
+.slide-deco .w-gray {
+  fill: var(--oc-gray-light);
+}
+.slide-deco .w-tint {
+  fill: rgba(5, 141, 199, 0.07);
+}
+.slide-deco .w-tint-strong {
+  fill: rgba(5, 141, 199, 0.16);
+}
+
+/* --- Gabarit : couverture --------------------------------------------- */
+
+.slide--cover .cover-block {
+  position: absolute;
+  left: 495px;
+  top: 190px;
+  width: 700px;
+  z-index: 1;
+}
+
+.slide--cover .cover-title {
+  font-size: 62px;
+  line-height: 1.15;
+  color: var(--oc-ink);
+}
+
+.slide--cover .cover-subtitle {
+  margin-top: 40px;
+  font-family: var(--font-body);
+  font-size: 24px;
+  color: var(--oc-gray-text);
+  line-height: 1.5;
+}
+
+.slide--cover .cover-subtitle strong {
+  color: var(--oc-ink);
+  font-weight: 700;
+}
+
+/* --- Gabarit : slide de section ---------------------------------------- */
+
+.slide--section .section-block {
+  position: absolute;
+  left: 115px;
+  top: 280px;
+  width: 760px;
+  z-index: 1;
+}
+
+.slide--section .section-kicker {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--oc-gray-text);
+  margin-bottom: 18px;
+}
+
+.slide--section .section-title {
+  font-size: 56px;
+  line-height: 1.1;
+}
+
+.slide--section .section-list {
+  margin-top: 36px;
+  font-size: 24px;
+  line-height: 1.7;
+  list-style: none;
+  padding: 0;
+}
+
+.slide--section .section-list li::before {
+  content: "— ";
+  color: var(--oc-blue);
+  font-weight: 700;
+}
+
+/* --- Gabarit : slide de contenu ----------------------------------------- */
+
+.slide--content .s-header {
+  position: absolute;
+  left: 182px;
+  top: 50px;
+  right: 90px;
+  z-index: 1;
+}
+
+.slide--content .kicker {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 19px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--oc-gray-text);
+  margin: 0 0 8px 0;
+}
+
+.slide--content .s-title {
+  font-size: 38px;
+  line-height: 1.15;
+}
+
+.slide--content .s-body {
+  position: absolute;
+  left: 182px;
+  top: 205px;
+  right: 90px;
+  bottom: 56px;
+  z-index: 1;
+}
+
+/* Slides de contenu sans kicker : le titre remonte un peu. */
+.slide--content.solo-title .s-header {
+  top: 66px;
+}
+.slide--content.solo-title .s-title {
+  font-size: 40px;
+}
+
+/* --- Composants ---------------------------------------------------------- */
+
+/* Colonnes */
+.cols {
+  display: flex;
+  gap: 44px;
+  height: 100%;
+  align-items: stretch;
+}
+
+.cols > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cols .col-narrow {
+  flex: 0 0 38%;
+}
+
+/* Listes à puces */
+.reveal ul.bullets {
+  padding-left: 0;
+  list-style: none;
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+.reveal ul.bullets li {
+  padding-left: 38px;
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.reveal ul.bullets li::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 0.62em;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--oc-blue);
+}
+
+/* Cartes numérotées (missions) */
+.mission-cards {
+  display: flex;
+  gap: 26px;
+  margin-top: 6px;
+}
+
+.mission-card {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--oc-gray-light);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.mission-card .num {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 36px;
+  color: var(--oc-blue);
+  display: block;
+  margin-bottom: 10px;
+}
+
+.mission-card .label {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.25;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.mission-card .desc {
+  font-size: 19px;
+  color: #4d4d4d;
+  line-height: 1.45;
+}
+
+/* Encadré "livrables" */
+.deliverables {
+  margin-top: 22px;
+  padding: 14px 22px;
+  background: var(--oc-yellow);
+  border-radius: 12px;
+  font-size: 21px;
+}
+
+.deliverables strong {
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+/* Chiffres clés */
+.stat-row {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.stat {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 18px 24px;
+  border-radius: 14px;
+  background: var(--oc-gray-light);
+}
+
+.stat.highlight {
+  background: var(--oc-yellow);
+}
+
+.stat .stat-value {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.05;
+  display: block;
+  word-break: break-word;
+}
+
+.stat .stat-label {
+  display: block;
+  margin-top: 8px;
+  font-size: 20px;
+  color: #4d4d4d;
+  line-height: 1.35;
+}
+
+/* Tableaux */
+.reveal table {
+  border-collapse: collapse;
+  font-size: 19px;
+  line-height: 1.3;
+  width: 100%;
+}
+
+.reveal table th {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--oc-gray-text);
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--oc-blue);
+}
+
+.reveal table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--oc-border);
+}
+
+.reveal table tr:nth-child(even) td {
+  background: #fafbfc;
+}
+
+.reveal table td.num,
+.reveal table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal table tr.best td {
+  background: var(--oc-yellow);
+  font-weight: 700;
+}
+
+/* Blocs de code */
+.reveal pre {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 16px 22px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  font-size: 18px;
+  line-height: 1.42;
+  text-align: left;
+  overflow: hidden;
+}
+
+.reveal pre code {
+  font-family: "Menlo", "Consolas", "Courier New", monospace;
+}
+
+/* Blocs "note de périmètre" */
+.scope-note {
+  margin-top: 18px;
+  font-size: 18px;
+  color: #4d4d4d;
+  border-left: 4px solid var(--oc-blue);
+  padding: 2px 0 2px 16px;
+  line-height: 1.45;
+}
+
+.scope-note em {
+  color: var(--oc-gray-text);
+}
+
+/* Diagrammes */
+.diagram {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.figure-caption {
+  text-align: center;
+  font-size: 18px;
+  color: var(--oc-gray-text);
+  margin-top: 12px;
+}
+
+/* Placeholders (missions à venir) */
+.placeholder {
+  border: 2px dashed #c8cdd1;
+  border-radius: 14px;
+  background: #fcfcfd;
+  padding: 22px 26px;
+}
+
+.placeholder .placeholder-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 23px;
+  margin-bottom: 8px;
+  color: var(--oc-ink);
+}
+
+.placeholder p,
+.placeholder ul {
+  font-size: 20px;
+  color: #6b7175;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.placeholder ul li {
+  margin-bottom: 6px;
+}
+
+.todo-tag {
+  display: inline-block;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8a6d00;
+  background: var(--oc-yellow);
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+}
+
+/* Tableau compact (résultats de requêtes, 10 lignes) */
+.reveal table.table-compact {
+  font-size: 18px;
+}
+
+.reveal table.table-compact th {
+  padding: 6px 12px;
+}
+
+.reveal table.table-compact td {
+  padding: 5px 12px;
+}
+
+/* Colonnes avantages / inconvénients */
+.pros-cons {
+  display: flex;
+  gap: 36px;
+}
+
+.pros-cons .col {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 14px;
+  padding: 22px 26px;
+  min-height: 270px;
+}
+
+.pros-cons .col h3 {
+  font-size: 26px;
+  margin-bottom: 16px;
+}
+
+.pros-cons .col.pros {
+  background: #eef7fb;
+  border-top: 5px solid var(--oc-blue);
+}
+
+.pros-cons .col.cons {
+  background: var(--oc-gray-light);
+  border-top: 5px solid var(--oc-gray-text);
+}
+
+/* Timeline (planning) */
+.timeline {
+  display: flex;
+  gap: 26px;
+  margin-top: 10px;
+}
+
+.timeline .phase {
+  flex: 1 1 0;
+  position: relative;
+  padding-top: 26px;
+}
+
+.timeline .phase::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--oc-blue);
+}
+
+.timeline .phase.p2::before {
+  background: rgba(5, 141, 199, 0.55);
+}
+
+.timeline .phase.p3::before {
+  background: rgba(5, 141, 199, 0.3);
+}
+
+.timeline .phase h3 {
+  font-size: 23px;
+  margin-bottom: 10px;
+}
+
+.timeline .phase p {
+  font-size: 20px;
+  color: #6b7175;
+}
+
+/* Code inline (hors blocs) */
+.reveal :not(pre) > code {
+  font-family: "Menlo", "Consolas", "Courier New", monospace;
+  font-size: 0.88em;
+  background: #eef1f3;
+  color: var(--oc-blue-dark);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+/* Grille de placeholders 2 × 2 */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin-top: 10px;
+}
+
+/* Fragments : transition douce */
+.reveal .fragment {
+  transition: opacity 0.35s ease;
+}
+
+/* --- Impression PDF (via ?print-pdf) ----------------------------------- */
+
+/* Reveal ne fixe pas la hauteur des sections en mode impression : comme
+ * tous les enfants du gabarit sont en position absolue, la hauteur auto
+ * retombe à 0 et le décor SVG disparaît du PDF. Hauteur explicite. */
+html.reveal-print .reveal .slides section {
+  height: 720px;
+}
+
+html.print-pdf .reveal .slide-deco {
+  display: block;
+}
+
+/* Sur la vue d'ensemble, les slides gardent leur fond blanc. */
+.reveal .slide-background {
+  background: #fff;
+}

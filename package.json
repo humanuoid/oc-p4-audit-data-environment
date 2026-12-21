@@ -7,9 +7,16 @@
     "diagram:architecture": "mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.svg && mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.png -b white -s 2",
     "diagram:raw": "mmdc -i docs/data/raw/relations.mmd -o docs/data/raw/relations.svg && mmdc -i docs/data/raw/relations.mmd -o docs/data/raw/relations.png -b white -s 2",
     "diagram:olap": "mmdc -i docs/data/olap/schema-relationnel.mmd -o docs/data/olap/schema-relationnel.svg && mmdc -i docs/data/olap/schema-relationnel.mmd -o docs/data/olap/schema-relationnel.png -b white -s 2",
-    "diagram": "npm run diagram:architecture && npm run diagram:raw && npm run diagram:olap"
+    "diagram": "npm run diagram:architecture && npm run diagram:raw && npm run diagram:olap",
+    "slides": "python3 -m http.server 4173 --bind 127.0.0.1 --directory presentation",
+    "slides:vendor": "node presentation/scripts/copy-slides-vendor.mjs",
+    "slides:fonts": "esbuild presentation/src/main.js --bundle --outfile=presentation/dist/main.js --loader:.woff2=file --loader:.woff=file --asset-names=assets/[name]-[hash]"
   },
   "devDependencies": {
-    "@mermaid-js/mermaid-cli": "^12.2.0"
+    "@fontsource/lato": "^5.3.1",
+    "@fontsource/montserrat": "^5.3.1",
+    "@mermaid-js/mermaid-cli": "^12.2.0",
+    "esbuild": "^0.28.2",
+    "reveal.js": "^6.0.2"
   }
 }

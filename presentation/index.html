@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AUDIT : Erreur sur le Cube OLAP</title>
+    <meta
+      name="description"
+      content="Support de présentation de l'audit de l'environnement de données — reveal.js"
+    />
+    <link rel="stylesheet" href="vendor/reveal/reveal.css" />
+    <link rel="stylesheet" href="vendor/reveal/plugin/highlight/monokai.css" />
+    <!-- Polices : imports JS des paquets npm @fontsource (src/main.js),
+         assemblés par esbuild en dist/main.css (npm run slides:fonts).
+         Servies localement : aucune requête réseau. -->
+    <link rel="stylesheet" href="dist/main.css" />
+    <link rel="stylesheet" href="css/theme/charte.css" />
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+        <!-- ============================================================
+             Slide 1 — Couverture
+        ============================================================= -->
+        <section class="slide slide--cover">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-tint" points="0,0 722,0 0,722" />
+            <polygon class="w-tint" points="0,160 559,160 0,719" />
+            <polygon class="w-blue" points="0,0 322,0 0,322" />
+            <polygon class="w-gray" points="91,83 413,83 91,405" />
+            <polygon class="w-tint" points="1050,0 1280,0 1050,230" />
+          </svg>
+          <div class="cover-block">
+            <h1 class="cover-title">
+              AUDIT :<br />Erreur sur le Cube OLAP
+            </h1>
+            <p class="cover-subtitle">
+              <strong>Data Engineering</strong> · Audit de l'environnement de données<br />
+              Emmanuel M. · Décembre 2026
+            </p>
+          </div>
+          <aside class="notes">
+            Bonjour. Je présente l'audit de l'environnement de données de
+            l'entreprise, mené à la suite d'une erreur constatée sur le cube
+            OLAP. Plan : contexte, analyse de la base, prototype et requêtes,
+            puis analyse des logs et recommandations.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 2 — Présentation de la mission
+        ============================================================= -->
+        <section class="slide slide--content solo-title">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <h2 class="s-title">Présentation de la mission</h2>
+          </header>
+          <div class="s-body">
+            <p style="font-size: 24px; margin: 0 0 18px 0">
+              Une erreur a été constatée sur le cube OLAP. Trois chantiers nous
+              sont confiés.
+            </p>
+            <div class="mission-cards">
+              <div class="mission-card fragment">
+                <span class="num">1</span>
+                <span class="label">Auditer l'architecture et les données</span>
+                <span class="desc"
+                  >Architecture existante, dictionnaire des données et schéma
+                  relationnel de l'extraction OLAP.</span
+                >
+              </div>
+              <div class="mission-card fragment">
+                <span class="num">2</span>
+                <span class="label">Analyser les logs de la base</span>
+                <span class="desc"
+                  >Importer les logs dans le prototype, les analyser et
+                  comprendre les problèmes constatés.</span
+                >
+              </div>
+              <div class="mission-card fragment">
+                <span class="num">3</span>
+                <span class="label">Recommander des actions</span>
+                <span class="desc"
+                  >Mesures correctives testées sur le prototype, avantages,
+                  organisation, planning et coûts.</span
+                >
+              </div>
+            </div>
+            <p class="deliverables fragment">
+              <strong>Livrables :</strong> un support de présentation et un
+              rapport d'audit.
+            </p>
+          </div>
+          <aside class="notes">
+            Les trois chantiers correspondent aux trois livrables attendus :
+            l'audit de l'existant (déjà réalisé dans le prototype), l'analyse
+            des logs (en cours) et les recommandations (à venir).
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 3 — Sommaire
+        ============================================================= -->
+        <section class="slide slide--section">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-tint" points="617,0 1279,0 1279,662" />
+            <polygon class="w-tint" points="677,1 1278,1 1278,602" />
+            <polygon class="w-tint-strong" points="786,173 786,286 899,286" />
+            <polygon class="w-tint-strong" points="819,202 932,202 819,315" />
+            <polygon class="w-tint-strong" points="838,346 838,459 951,459" />
+            <polygon class="w-tint-strong" points="871,374 984,374 871,487" />
+            <polygon class="w-tint-strong" points="934,261 934,374 1047,374" />
+            <polygon class="w-gray" points="966,290 1079,290 966,403" />
+            <polygon class="w-tint-strong" points="960,347 960,460 1073,460" />
+            <polygon class="w-tint-strong" points="1115,377 1228,377 1115,490" />
+            <polygon class="w-tint-strong" points="1140,463 1253,463 1140,576" />
+            <polygon class="w-tint-strong" points="986,433 986,546 1099,546" />
+          </svg>
+          <div class="section-block">
+            <h2 class="section-title">Sommaire</h2>
+            <ul class="section-list">
+              <li class="fragment">Présentation de la mission</li>
+              <li class="fragment">Analyse de la base de données</li>
+              <li class="fragment">Prototype de base de données et requêtes SQL</li>
+              <li class="fragment">Analyse des logs</li>
+              <li class="fragment">Recommandations pour l'entreprise</li>
+              <li class="fragment">Conclusion</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             Slide 4 — Architecture de l'entreprise
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Analyse de la base de données</p>
+            <h2 class="s-title">Architecture de l'entreprise</h2>
+          </header>
+          <div class="s-body">
+            <div class="cols">
+              <div style="flex: 0 0 544px">
+                <img
+                  class="diagram"
+                  src="assets/diagrams/architecture.svg"
+                  alt="Schéma de l'architecture de l'entreprise : base SQL Server alimentant le cube OLAP, le site internet et l'ERP ; le cube alimente Power BI"
+                />
+              </div>
+              <div>
+                <ul class="bullets" style="font-size: 21px">
+                  <li>
+                    <strong>Base en live</strong> — Microsoft SQL Server : la
+                    source de tout le système.
+                  </li>
+                  <li>
+                    <strong>Cube OLAP</strong> — Azure Analysis Services,
+                    alimenté par la base.
+                  </li>
+                  <li>
+                    <strong>Site internet et ERP</strong> — alimentés par la
+                    base en live.
+                  </li>
+                  <li>
+                    <strong>Dataviz</strong> — Power BI, alimenté par le cube
+                    (équipe Data Analyse).
+                  </li>
+                </ul>
+                <p class="scope-note">
+                  Aucun entrepôt de données ni ETL entre la base et le cube.
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Le schéma documente l'existant tel que fourni. Trois flux :
+            base vers cube, base vers site/ERP, cube vers Power BI. Le point
+            d'attention pour la suite : aucune couche d'intégration entre la
+            base et le cube.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 5 — Dictionnaire des données et schéma relationnel
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Analyse de la base de données</p>
+            <h2 class="s-title">
+              Dictionnaire des données du fichier OLAP et schéma relationnel
+            </h2>
+          </header>
+          <div class="s-body">
+            <div class="cols">
+              <div class="col-narrow">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Feuille</th>
+                      <th>Table <code>raw</code></th>
+                      <th class="num">Lignes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Vente Détail</td>
+                      <td><code>vente_detail</code></td>
+                      <td class="num">41 377</td>
+                    </tr>
+                    <tr>
+                      <td>Produits</td>
+                      <td><code>produits</code></td>
+                      <td class="num">18 040</td>
+                    </tr>
+                    <tr>
+                      <td>Clients</td>
+                      <td><code>clients</code></td>
+                      <td class="num">2 297</td>
+                    </tr>
+                    <tr>
+                      <td>Calendrier</td>
+                      <td><code>calendrier</code></td>
+                      <td class="num">1 999</td>
+                    </tr>
+                    <tr>
+                      <td>Employé</td>
+                      <td><code>employe</code></td>
+                      <td class="num">56</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="scope-note" style="margin-top: 16px; font-size: 17px">
+                  63 769 lignes au total. Détail colonne par colonne :
+                  <code>dictionnaire-donnees.xlsx</code>. Dates en numéros de
+                  série Excel, données nominatives dans <code>Employé</code>.
+                </p>
+              </div>
+              <div>
+                <img
+                  class="diagram"
+                  src="assets/diagrams/relations.svg"
+                  alt="Relations entre les tables de l'extraction"
+                  style="height: 380px; width: auto; margin: 0 auto"
+                />
+                <p class="figure-caption">
+                  Relations entre les 5 tables de l'extraction à plat (PJ2) :
+                  <code>vente_detail</code> rejoint clients, employé, produits
+                  et calendrier.
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            L'extraction à plat du cube OLAP contient 5 feuilles importées
+            telles quelles dans le schéma raw du prototype : aucune
+            transformation, aucun typage. Le dictionnaire des données documente
+            chaque colonne. Toutes les valeurs de jointure existent dans les
+            tables référencées.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 6 — Explication de la base de données (prototype)
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Présentation du prototype de BDD</p>
+            <h2 class="s-title">Explication de la base de données</h2>
+          </header>
+          <div class="s-body">
+            <div class="cols">
+              <div class="col-narrow">
+                <ul class="bullets" style="font-size: 21px">
+                  <li>
+                    <strong>PostgreSQL sous Docker</strong> — base locale
+                    <code>poc_olap</code>.
+                  </li>
+                  <li>
+                    <strong>Schéma <code>raw</code></strong> — 5 tables texte
+                    fidèles à l'extraction.
+                  </li>
+                  <li>
+                    <strong>Schéma <code>olap</code></strong> — 4 tables typées,
+                    employés pseudonymisés.
+                  </li>
+                  <li>
+                    <strong>Audit</strong> — chaque ligne de <code>raw</code>
+                    se retrouve dans <code>olap</code> : <code>OK</code>.
+                  </li>
+                </ul>
+                <pre
+                  style="font-size: 15px; margin-top: 14px"
+                ><code class="language-bash">make import     # classeur -&gt; schéma raw
+make load-olap  # charge olap depuis raw</code></pre>
+              </div>
+              <div>
+                <img
+                  class="diagram"
+                  src="assets/diagrams/schema-olap-apercu.svg"
+                  alt="Vue simplifiée du schéma olap : les tables customers, employees et products reliées à la table de faits sales par leurs clés"
+                  style="height: 380px; width: auto; margin: 0 auto"
+                />
+                <p class="figure-caption">
+                  Vue simplifiée — 41 377 ventes, 18 040 produits, 2 297
+                  clients, 56 employés. Schéma complet :
+                  <code>docs/data/olap/</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Le prototype reproduit l'existant de façon vérifiable : raw
+            conserve la matière première, olap applique les conversions
+            (dates, typage, pseudonymisation). Les volumes attendus sont
+            contrôlés par les scripts d'audit.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 7 — CA total du 14 août
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Résultat des requêtes SQL</p>
+            <h2 class="s-title">
+              Le chiffre d'affaires total pour le 14 août
+            </h2>
+          </header>
+          <div class="s-body">
+            <div class="stat-row">
+              <div class="stat">
+                <span class="stat-value">41 377</span>
+                <span class="stat-label">ventes enregistrées le 14 août 2024</span>
+              </div>
+              <div class="stat highlight">
+                <span class="stat-value">284 243,88&nbsp;€</span>
+                <span class="stat-label">chiffre d'affaires total</span>
+              </div>
+            </div>
+            <pre style="font-size: 17px; margin-top: 18px"><code class="language-sql">SELECT
+    COUNT(*) AS nombre_ventes,
+    SUM(products.price) AS chiffre_affaires
+FROM olap.sales
+JOIN olap.products
+    ON products.ean = sales.ean
+WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
+            <p class="scope-note" style="margin-top: 14px">
+              CA = somme des prix des produits : <code>sales</code> ne
+              comporte ni quantité ni montant. L'extraction ne contient qu'une
+              seule date d'achat.
+            </p>
+          </div>
+          <aside class="notes">
+            Première question d'Hugo : le chiffre d'affaires du 14 août.
+            Le CA est la somme des prix des produits achetés, la table de faits
+            ne contenant ni quantité ni montant. Le filtre sur la date est
+            explicite bien que l'extraction ne contienne que cette journée.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 8 — Top 10 des clients
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Résultat des requêtes SQL</p>
+            <h2 class="s-title">
+              Le chiffre d'affaires par client pour le top 10 des clients
+            </h2>
+          </header>
+          <div class="s-body">
+            <div class="cols">
+              <div>
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Rang</th>
+                      <th>Client</th>
+                      <th class="num">Chiffre d'affaires</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="best">
+                      <td>1</td>
+                      <td><code>CUST-JNSOZSFORR88</code></td>
+                      <td class="num">846,86&nbsp;€</td>
+                    </tr>
+                    <tr><td>2</td><td><code>CUST-GM6VBAYAB8SF</code></td><td class="num">666,86&nbsp;€</td></tr>
+                    <tr><td>3</td><td><code>CUST-L2ST2JHI7K9O</code></td><td class="num">644,18&nbsp;€</td></tr>
+                    <tr><td>4</td><td><code>CUST-WU7ZKQJE4L17</code></td><td class="num">608,93&nbsp;€</td></tr>
+                    <tr><td>5</td><td><code>CUST-9WM83101QDTI</code></td><td class="num">582,03&nbsp;€</td></tr>
+                    <tr><td>6</td><td><code>CUST-ZMAOVX8XYGJY</code></td><td class="num">576,39&nbsp;€</td></tr>
+                    <tr><td>7</td><td><code>CUST-3K66CV0OHH7Q</code></td><td class="num">571,44&nbsp;€</td></tr>
+                    <tr><td>8</td><td><code>CUST-CG23SXJDRNYR</code></td><td class="num">531,09&nbsp;€</td></tr>
+                    <tr><td>9</td><td><code>CUST-D8IOFHVUFX3Y</code></td><td class="num">477,35&nbsp;€</td></tr>
+                    <tr><td>10</td><td><code>CUST-IHN1HQRI7PYJ</code></td><td class="num">463,73&nbsp;€</td></tr>
+                  </tbody>
+                </table>
+                <p class="scope-note" style="margin-top: 12px; font-size: 17px">
+                  Le 11<sup>e</sup> client réalise 429,45&nbsp;€ : pas d'égalité
+                  à la 10<sup>e</sup> place.
+                </p>
+              </div>
+              <div class="col-narrow">
+                <pre style="font-size: 15px"><code class="language-sql">SELECT
+    sales.customer_id,
+    SUM(products.price)
+        AS chiffre_affaires
+FROM olap.sales
+JOIN olap.products
+    ON products.ean = sales.ean
+WHERE sales.purchase_date
+    = DATE '2024-08-14'
+GROUP BY sales.customer_id
+ORDER BY chiffre_affaires DESC,
+    sales.customer_id
+LIMIT 10;</code></pre>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Deuxième question : le top 10 des clients. Les clients sont
+            identifiés par des pseudonymes, sans données nominatives. La
+            coupure est nette à la 10e place.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 9 — CA par employé
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Résultat des requêtes SQL</p>
+            <h2 class="s-title">
+              Le chiffre d'affaires encaissé par employé
+            </h2>
+          </header>
+          <div class="s-body">
+            <div class="cols">
+              <div>
+                <table class="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Rang</th>
+                      <th>Employé</th>
+                      <th class="num">CA encaissé</th>
+                      <th class="num">Part</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="best">
+                      <td>1</td><td><code>EMP-052</code></td>
+                      <td class="num">7 818,82&nbsp;€</td><td class="num">2,75&nbsp;%</td>
+                    </tr>
+                    <tr><td>2</td><td><code>EMP-048</code></td><td class="num">7 736,16&nbsp;€</td><td class="num">2,72&nbsp;%</td></tr>
+                    <tr><td>3</td><td><code>EMP-027</code></td><td class="num">6 995,14&nbsp;€</td><td class="num">2,46&nbsp;%</td></tr>
+                    <tr><td>4</td><td><code>EMP-020</code></td><td class="num">6 616,46&nbsp;€</td><td class="num">2,33&nbsp;%</td></tr>
+                    <tr><td>5</td><td><code>EMP-034</code></td><td class="num">6 483,84&nbsp;€</td><td class="num">2,28&nbsp;%</td></tr>
+                    <tr><td>6</td><td><code>EMP-007</code></td><td class="num">6 361,22&nbsp;€</td><td class="num">2,24&nbsp;%</td></tr>
+                    <tr><td>7</td><td><code>EMP-016</code></td><td class="num">6 133,34&nbsp;€</td><td class="num">2,16&nbsp;%</td></tr>
+                    <tr><td>8</td><td><code>EMP-005</code></td><td class="num">6 112,37&nbsp;€</td><td class="num">2,15&nbsp;%</td></tr>
+                    <tr><td>9</td><td><code>EMP-046</code></td><td class="num">6 111,18&nbsp;€</td><td class="num">2,15&nbsp;%</td></tr>
+                    <tr><td>10</td><td><code>EMP-043</code></td><td class="num">6 094,62&nbsp;€</td><td class="num">2,14&nbsp;%</td></tr>
+                  </tbody>
+                </table>
+                <p class="scope-note" style="margin-top: 10px; font-size: 17px">
+                  56 employés, tous avec au moins une vente — de
+                  2 726,18&nbsp;€ (<code>EMP-038</code>) à 7 818,82&nbsp;€
+                  (<code>EMP-052</code>).
+                </p>
+              </div>
+              <div class="col-narrow">
+                <pre style="font-size: 15px"><code class="language-sql">-- CTE : CA total, puis CA par employé
+-- Requête complète :
+-- sql/queries/revenue_queries.sql
+SELECT
+    employees.pseudonym,
+    ca_e.chiffre_affaires,
+    ROUND(ca_e.chiffre_affaires * 100
+        / chiffre_affaires_total.montant,
+        2) AS part_pourcentage
+FROM chiffre_affaires_employe AS ca_e
+JOIN olap.employees
+  ON employees.id = ca_e.employee_id
+CROSS JOIN chiffre_affaires_total
+ORDER BY ca_e.chiffre_affaires DESC,
+    employees.pseudonym;</code></pre>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Troisième question : la part encaissée par employé. La requête
+            complète utilise deux CTE : le CA total du jour, puis le CA par
+            employé ; la part est le rapport entre les deux. Tous les
+            employés ont vendu ce jour-là ; la répartition est relativement
+            homogène (0,96 % à 2,75 %).
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 10 — Analyse des logs : dictionnaire et explications
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Analyse des logs</p>
+            <h2 class="s-title">Dictionnaire des données et explications</h2>
+          </header>
+          <div class="s-body">
+            <span class="todo-tag">À compléter — phase 2 : analyse des logs</span>
+            <div class="grid2">
+              <div class="placeholder">
+                <p class="placeholder-title">Dictionnaire des données</p>
+                <p>
+                  Colonnes et signification du fichier <code>Logs.xlsx</code> :
+                  auteur, date, action, table ciblée.
+                </p>
+              </div>
+              <div class="placeholder">
+                <p class="placeholder-title">Nombre de logs</p>
+                <p>
+                  Volume total de logs importés dans le prototype, par période.
+                </p>
+              </div>
+              <div class="placeholder">
+                <p class="placeholder-title">Nombre de logs par action</p>
+                <p>
+                  Répartition par type d'action : création, modification,
+                  suppression, lecture.
+                </p>
+              </div>
+              <div class="placeholder">
+                <p class="placeholder-title">Explication des logs</p>
+                <p>
+                  Quelle table, quelle modification, par qui et quand —
+                  lecture de quelques logs clés.
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Slide structurée d'après la trame prévue ; le contenu sera produit
+            par la phase 2 de l'audit : intégration de Logs.xlsx dans le
+            prototype puis requêtes d'analyse (volumes, répartition par
+            action, lectures détaillées).
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 11 — Problèmes compris dans les logs
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Analyse des logs</p>
+            <h2 class="s-title">
+              Compréhension des problèmes sur la base des logs
+            </h2>
+          </header>
+          <div class="s-body">
+            <span class="todo-tag">À compléter — phase 2 : analyse des logs</span>
+            <ul class="bullets" style="margin-top: 10px">
+              <li class="fragment">
+                Anomalies détectées : actions suspectes, ordres inhabituels,
+                créneaux hors horaires.
+              </li>
+              <li class="fragment">
+                Lignes modifiées ou supprimées dans la base prototype, et par
+                qui.
+              </li>
+              <li class="fragment">
+                Rapprochement avec l'extraction : quelles données du cube sont
+                faussées.
+              </li>
+              <li class="fragment">
+                Conséquences pour les utilisateurs : chiffres erronés dans la
+                dataviz.
+              </li>
+            </ul>
+          </div>
+          <aside class="notes">
+            Structure proposée pour la restitution de l'analyse des logs ;
+            les constats précis seront ajoutés une fois Logs.xlsx intégré et
+            analysé.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 12 — Recommandations : actions et prototype
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Recommandations pour l'entreprise</p>
+            <h2 class="s-title">Actions à mettre en place</h2>
+          </header>
+          <div class="s-body">
+            <div class="cols">
+              <div class="placeholder">
+                <span class="todo-tag">À compléter — phase 3 : recommandations</span>
+                <p class="placeholder-title">Actions correctives</p>
+                <ul>
+                  <li>Clés étrangères et contraintes d'intégrité</li>
+                  <li>Triggers de traçabilité (journal des modifications)</li>
+                  <li>Procédures stockées pour les écritures</li>
+                  <li>Sauvegardes et plan de reprise</li>
+                </ul>
+              </div>
+              <div>
+                <p class="placeholder-title" style="font-family: var(--font-title); font-weight: 700; font-size: 23px; margin-bottom: 12px">
+                  Prototype de vérification
+                </p>
+                <ul class="bullets">
+                  <li>
+                    Le prototype local sert de banc d'essai : chaque mesure est
+                    testée sur <code>poc_olap</code> avant d'être recommandée.
+                  </li>
+                  <li>
+                    Déjà en place dans <code>olap</code> : clés primaires,
+                    clés étrangères, colonnes <code>NOT NULL</code>,
+                    pseudonymisation des employés.
+                  </li>
+                  <li>
+                    À tester : triggers, procédures stockées et contraintes sur
+                    les deux schémas.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            La colonne Actions sera finalisée après l'analyse des logs ; la
+            colonne Prototype montre déjà la démarche : prouver chaque mesure
+            sur le POC avant de la recommander à l'entreprise.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 13 — Avantages et inconvénients
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Recommandations pour l'entreprise</p>
+            <h2 class="s-title">
+              Avantages et inconvénients de la solution
+            </h2>
+          </header>
+          <div class="s-body">
+            <div class="pros-cons">
+              <div class="col pros">
+                <h3>Avantages :</h3>
+                <ul class="bullets">
+                  <li>Intégrité des données renforcée</li>
+                  <li>Traçabilité des modifications</li>
+                  <li>Chiffre d'affaires fiable dans la dataviz</li>
+                </ul>
+              </div>
+              <div class="col cons">
+                <h3>Inconvénients :</h3>
+                <ul class="bullets">
+                  <li>Coût de mise en place et de formation</li>
+                  <li>Impact sur les applications existantes</li>
+                  <li>Charge de maintenance supplémentaire</li>
+                </ul>
+              </div>
+            </div>
+            <p class="scope-note" style="margin-top: 20px">
+              Points à ajuster une fois les mesures correctives arrêtées à
+              l'issue de l'analyse des logs.
+            </p>
+          </div>
+          <aside class="notes">
+            La trame prévoit deux colonnes avantages / inconvénients. Les
+            arguments seront figés après l'analyse des logs et le choix des
+            mesures correctives.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 14 — Implications pour l'organisation
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Recommandations pour l'entreprise</p>
+            <h2 class="s-title">
+              Implications pour l'organisation actuelle
+            </h2>
+          </header>
+          <div class="s-body">
+            <span class="todo-tag">À compléter — phase 3 : recommandations</span>
+            <div class="grid2" style="grid-template-columns: 1fr 1fr">
+              <div class="placeholder">
+                <p class="placeholder-title">Équipe Data Analyse</p>
+                <p>
+                  Changements dans la lecture du cube et la restitution Power BI.
+                </p>
+              </div>
+              <div class="placeholder">
+                <p class="placeholder-title">Applications métiers</p>
+                <p>
+                  Site internet et ERP : impacts des contraintes sur les
+                  écritures.
+                </p>
+              </div>
+              <div class="placeholder">
+                <p class="placeholder-title">Processus de mise à jour</p>
+                <p>
+                  Qui recharge le cube, quand, avec quelles vérifications.
+                </p>
+              </div>
+              <div class="placeholder">
+                <p class="placeholder-title">Formation et documentation</p>
+                <p>
+                  Accompagnement des équipes et documentation des nouvelles
+                  règles.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             Slide 15 — Planning et coût
+        ============================================================= -->
+        <section class="slide slide--content">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-blue" points="0,54 0,167 113,167" />
+            <polygon class="w-gray" points="32,82 145,82 32,195" />
+          </svg>
+          <header class="s-header">
+            <p class="kicker">Recommandations pour l'entreprise</p>
+            <h2 class="s-title">
+              Planning de mise en place et coût éventuel
+            </h2>
+          </header>
+          <div class="s-body">
+            <span class="todo-tag">À compléter — phase 3 : recommandations</span>
+            <div class="timeline" style="margin-top: 26px">
+              <div class="phase">
+                <h3>Phase 1 — Mesures immédiates</h3>
+                <p>Contraintes d'intégrité et corrections des données.</p>
+              </div>
+              <div class="phase p2">
+                <h3>Phase 2 — Automatisation</h3>
+                <p>Triggers, procédures stockées, contrôles de chargement.</p>
+              </div>
+              <div class="phase p3">
+                <h3>Phase 3 — Pérennisation</h3>
+                <p>Suivi, documentation, formation des équipes.</p>
+              </div>
+            </div>
+            <div class="placeholder" style="margin-top: 30px">
+              <p class="placeholder-title">Coût éventuel</p>
+              <p>
+                Charges de mise en place, de formation et de maintenance à
+                chiffrer une fois les actions arrêtées.
+              </p>
+            </div>
+          </div>
+          <aside class="notes">
+            Trame de planning indicative ; les durées, les
+            priorités et le chiffrage seront précisés à l'issue de l'analyse
+            des logs.
+          </aside>
+        </section>
+
+        <!-- ============================================================
+             Slide 16 — Conclusion
+        ============================================================= -->
+        <section class="slide slide--section">
+          <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
+            <polygon class="w-tint" points="617,0 1279,0 1279,662" />
+            <polygon class="w-tint" points="677,1 1278,1 1278,602" />
+            <polygon class="w-tint-strong" points="786,173 786,286 899,286" />
+            <polygon class="w-tint-strong" points="819,202 932,202 819,315" />
+            <polygon class="w-tint-strong" points="838,346 838,459 951,459" />
+            <polygon class="w-tint-strong" points="871,374 984,374 871,487" />
+            <polygon class="w-tint-strong" points="934,261 934,374 1047,374" />
+            <polygon class="w-gray" points="966,290 1079,290 966,403" />
+            <polygon class="w-tint-strong" points="960,347 960,460 1073,460" />
+            <polygon class="w-tint-strong" points="1115,377 1228,377 1115,490" />
+            <polygon class="w-tint-strong" points="1140,463 1253,463 1140,576" />
+            <polygon class="w-tint-strong" points="986,433 986,546 1099,546" />
+          </svg>
+          <div class="section-block">
+            <h2 class="section-title">Conclusion</h2>
+            <ul class="section-list">
+              <li class="fragment">
+                Architecture et données auditées, extraction vérifiée ligne à
+                ligne dans le prototype.
+              </li>
+              <li class="fragment">
+                Requêtes SQL : 284 243,88&nbsp;€ de chiffre d'affaires le
+                14 août 2024.
+              </li>
+              <li class="fragment">
+                Prochaines étapes : analyse des logs, mesures correctives,
+                recommandations chiffrées.
+              </li>
+            </ul>
+            <p
+              style="
+                margin-top: 32px;
+                font-family: var(--font-title);
+                font-weight: 700;
+                font-size: 30px;
+                color: var(--oc-blue);
+              "
+            >
+              Merci !
+            </p>
+          </div>
+          <aside class="notes">
+            Synthèse des trois chantiers : l'audit de l'existant est fait et
+            vérifiable dans le prototype ; les requêtes répondent aux
+            questions d'Hugo ; l'analyse des logs et les recommandations
+            viendront compléter ce support.
+          </aside>
+        </section>
+      </div>
+    </div>
+
+    <script src="vendor/reveal/reveal.js"></script>
+    <script src="vendor/reveal/plugin/highlight.js"></script>
+    <script src="vendor/reveal/plugin/notes.js"></script>
+    <script src="vendor/reveal/plugin/zoom.js"></script>
+    <script>
+      Reveal.initialize({
+        // Format du deck : 16:9 (10 × 5,625 pouces).
+        width: 1280,
+        height: 720,
+        margin: 0.035,
+        minScale: 0.15,
+        maxScale: 2.5,
+
+        // Mise en page contrôlée par le thème (pas de centrage vertical).
+        center: false,
+
+        // Navigation et repères.
+        controls: true,
+        controlsTutorial: false,
+        progress: true,
+        hash: true,
+        slideNumber: "c/t",
+        transition: "slide",
+        transitionSpeed: "default",
+
+        // Export PDF : les fragments apparaissent dans leur état final.
+        pdfSeparateFragments: false,
+
+        plugins: [RevealHighlight, RevealNotes, RevealZoom],
+      });
+
+      // Netteté Safari/WebKit : reveal ajuste la taille du deck avec un
+      // « transform: scale() » posé sur .slides. WebKit rastérise ce calque
+      // une seule fois puis le réduit au GPU : à échelle fractionnaire, tout
+      // le texte devient flou (Firefox et Chromium re-rastérisent, eux, à
+      // la taille finale). Le correctif remplace ce transform par un « zoom »
+      // CSS équivalent : la mise en page se fait à la taille réelle et le
+      // texte est rastérisé net dans tous les moteurs.
+      //
+      // Piège : la fonction de layout de reveal (rejouée à chaque changement
+      // de slide, redimensionnement ou sortie d'overview) réécrit les
+      // styles inline de .slides et efface « zoom ». On observe donc
+      // l'attribut style et on reprend la main juste après chaque réécriture.
+      (function () {
+        const slides = document.querySelector(".reveal .slides");
+        const revealEl = document.querySelector(".reveal");
+        if (!slides || !revealEl) return;
+        // Repli : les très vieux Firefox ne connaissent pas « zoom » ; leur
+        // rendu natif sous transform est de toute façon net.
+        if (!(window.CSS && CSS.supports && CSS.supports("zoom", "0.48")))
+          return;
+
+        function applyZoomLayout() {
+          // Ne rien toucher en mode impression (PDF) ni pendant la vue
+          // d'ensemble (reveal y gère lui-même .slides).
+          if (
+            document.documentElement.classList.contains("print-pdf") ||
+            revealEl.classList.contains("overview")
+          )
+            return;
+          // N'intervenir que dans l'état posé par reveal : transform actif
+          // et zoom absent.
+          const t = getComputedStyle(slides).transform;
+          if (!t || t === "none" || slides.style.zoom) return;
+          let s;
+          try {
+            s = new DOMMatrixReadOnly(t).a;
+          } catch (e) {
+            return;
+          }
+          if (!s || s <= 0 || Number.isNaN(s)) return;
+          // Zoom multiplie aussi les offsets left/top : on les pré-divise
+          // par s pour retomber sur le centrage voulu.
+          const w = slides.offsetWidth * s;
+          const h = slides.offsetHeight * s;
+          slides.style.transform = "none";
+          slides.style.zoom = String(s);
+          slides.style.left = (window.innerWidth - w) / 2 / s + "px";
+          slides.style.top = (window.innerHeight - h) / 2 / s + "px";
+          slides.style.right = "auto";
+          slides.style.bottom = "auto";
+        }
+
+        const observer = new MutationObserver(() => {
+          // Se débrancher le temps de réécrire les styles, puis se
+          // rebrancher : les mutations propres n'ont pas à reboucler.
+          observer.disconnect();
+          applyZoomLayout();
+          observer.observe(slides, {
+            attributes: true,
+            attributeFilter: ["style"],
+          });
+        });
+        observer.observe(slides, {
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+
+        if (Reveal.isReady()) applyZoomLayout();
+        else Reveal.addEventListener("ready", applyZoomLayout);
+
+        // À la sortie de la vue d'ensemble, reveal repose son transform
+        // avant de retirer la classe « overview » : l'observateur peut
+        // arriver trop tôt. Quelques essais différés couvrent ce cas.
+        Reveal.addEventListener("overviewhidden", () => {
+          [0, 100, 300, 700].forEach((ms) =>
+            setTimeout(applyZoomLayout, ms)
+          );
+        });
+      })();
+    </script>
+  </body>
+</html>
