@@ -89,15 +89,12 @@
                 >
               </div>
             </div>
-            <p class="deliverables fragment">
-              <strong>Livrables :</strong> un support de présentation et un
-              rapport d'audit.
-            </p>
           </div>
           <aside class="notes">
-            Les trois chantiers correspondent aux trois livrables attendus :
-            l'audit de l'existant (déjà réalisé dans le prototype), l'analyse
-            des logs (en cours) et les recommandations (à venir).
+            Trois chantiers : auditer l'architecture et les données (réalisé et
+            vérifié dans le prototype), analyser les logs (à venir) et
+            recommander des actions (à venir). Les livrables — ce support et
+            le rapport d'audit — seront produits en fin de projet.
           </aside>
         </section>
 
@@ -122,11 +119,11 @@
           <div class="section-block">
             <h2 class="section-title">Sommaire</h2>
             <ul class="section-list">
-              <li class="fragment">Présentation de la mission</li>
-              <li class="fragment">Analyse de la base de données</li>
-              <li class="fragment">Prototype de base de données et requêtes SQL</li>
-              <li class="fragment">Analyse des logs</li>
-              <li class="fragment">Recommandations pour l'entreprise</li>
+              <li class="fragment">L'incident et la mission</li>
+              <li class="fragment">L'existant : architecture et données</li>
+              <li class="fragment">L'enquête : prototype et requêtes SQL</li>
+              <li class="fragment">La suite : analyse des logs</li>
+              <li class="fragment">Recommandations</li>
               <li class="fragment">Conclusion</li>
             </ul>
           </div>
@@ -248,14 +245,14 @@
               <div>
                 <img
                   class="diagram"
-                  src="assets/diagrams/relations.svg"
-                  alt="Relations entre les tables de l'extraction"
+                  src="assets/diagrams/relations-apercu.svg"
+                  alt="Vue simplifiée des relations entre les tables de l'extraction : vente_detail rejoint clients, employe, produits et calendrier par ses clés"
                   style="height: 380px; width: auto; margin: 0 auto"
                 />
                 <p class="figure-caption">
-                  Relations entre les 5 tables de l'extraction à plat (PJ2) :
-                  <code>vente_detail</code> rejoint clients, employé, produits
-                  et calendrier.
+                  Vue simplifiée : tables et clés de jointure —
+                  <code>vente_detail</code> rejoint les quatre autres tables.
+                  Schéma complet et dictionnaire : <code>docs/data/raw/</code>.
                 </p>
               </div>
             </div>
@@ -286,47 +283,54 @@
               <div class="col-narrow">
                 <ul class="bullets" style="font-size: 21px">
                   <li>
-                    <strong>PostgreSQL sous Docker</strong> — base locale
-                    <code>poc_olap</code>.
+                    <strong>Une copie locale de l'extraction</strong> — la
+                    matière première de l'audit, conservée intacte.
                   </li>
                   <li>
-                    <strong>Schéma <code>raw</code></strong> — 5 tables texte
-                    fidèles à l'extraction.
+                    <strong>Un modèle en étoile (<code>olap</code>)</strong> —
+                    les ventes au centre, entourées des clients, employés et
+                    produits.
                   </li>
                   <li>
-                    <strong>Schéma <code>olap</code></strong> — 4 tables typées,
-                    employés pseudonymisés.
+                    <strong>Des données typées et protégées</strong> — dates
+                    converties, employés pseudonymisés.
                   </li>
                   <li>
-                    <strong>Audit</strong> — chaque ligne de <code>raw</code>
-                    se retrouve dans <code>olap</code> : <code>OK</code>.
+                    <strong>Vérifié ligne à ligne</strong> — chaque ligne de
+                    l'extraction se retrouve dans le modèle : rien de perdu,
+                    rien d'altéré.
                   </li>
                 </ul>
-                <pre
-                  style="font-size: 15px; margin-top: 14px"
-                ><code class="language-bash">make import     # classeur -&gt; schéma raw
-make load-olap  # charge olap depuis raw</code></pre>
               </div>
               <div>
                 <img
                   class="diagram"
-                  src="assets/diagrams/schema-olap-apercu.svg"
+                  src="assets/diagrams/schema-olap-apercu.svg?v=2"
                   alt="Vue simplifiée du schéma olap : les tables customers, employees et products reliées à la table de faits sales par leurs clés"
                   style="height: 380px; width: auto; margin: 0 auto"
                 />
                 <p class="figure-caption">
-                  Vue simplifiée — 41 377 ventes, 18 040 produits, 2 297
-                  clients, 56 employés. Schéma complet :
+                  41 377 ventes, 18 040 produits, 2 297 clients, 56 employés.
+                  Vue simplifiée — schéma complet :
                   <code>docs/data/olap/</code>.
                 </p>
               </div>
             </div>
           </div>
           <aside class="notes">
-            Le prototype reproduit l'existant de façon vérifiable : raw
-            conserve la matière première, olap applique les conversions
-            (dates, typage, pseudonymisation). Les volumes attendus sont
-            contrôlés par les scripts d'audit.
+            Pourquoi un prototype local : l'erreur vit dans le cube de
+            production, impossible d'y enquêter sans risque. Le prototype
+            reconstitue l'extraction hors de l'entreprise : une couche brute
+            (schéma raw) garde la matière première intacte, une couche
+            modélisée (schéma olap) applique les conversions — dates, typage,
+            pseudonymisation des employés. Chaque chargement est contrôlé
+            ligne à ligne par des scripts d'audit : les chiffres présentés
+            ensuite sont vérifiés, pas déclarés. Ce prototype servira aussi
+            de banc d'essai aux mesures correctives (triggers, contraintes,
+            procédures stockées) : chaque action y sera testée avant d'être
+            recommandée. Choix techniques volontairement hors de la slide :
+            PostgreSQL sous Docker, reproductible via make import et
+            make load-olap — détails dans le README.
           </aside>
         </section>
 
@@ -371,7 +375,12 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
           <aside class="notes">
             Première question d'Hugo : le chiffre d'affaires du 14 août.
             Le CA est la somme des prix des produits achetés, la table de faits
-            ne contenant ni quantité ni montant. Le filtre sur la date est
+            ne contenant ni quantité ni montant. Observation d'audit, en
+            rédigeant cette requête : le chiffre des ventes se calcule depuis
+            la table des produits, pas depuis la table des ventes. Une vente
+            ne porte aucune valeur propre — elle vaut le prix catalogue de
+            son produit. C'est incohérent en soi : la valeur d'une transaction
+            devrait venir de la transaction. Le filtre sur la date est
             explicite bien que l'extraction ne contienne que cette journée.
           </aside>
         </section>
@@ -443,7 +452,11 @@ LIMIT 10;</code></pre>
           <aside class="notes">
             Deuxième question : le top 10 des clients. Les clients sont
             identifiés par des pseudonymes, sans données nominatives. La
-            coupure est nette à la 10e place.
+            coupure est nette à la 10e place. Même limite que pour le CA
+            total : chaque vente est valorisée au prix de la table produits —
+            le prix au moment de l'extraction, pas le prix au moment de la
+            vente. Ce classement repose donc sur la table produits, pas sur
+            ce qui a réellement été payé par chaque client.
           </aside>
         </section>
 
@@ -519,7 +532,11 @@ ORDER BY ca_e.chiffre_affaires DESC,
             complète utilise deux CTE : le CA total du jour, puis le CA par
             employé ; la part est le rapport entre les deux. Tous les
             employés ont vendu ce jour-là ; la répartition est relativement
-            homogène (0,96 % à 2,75 %).
+            homogène (0,96 % à 2,75 %). Même limite que pour les questions
+            précédentes : les ventes de chaque employé sont valorisées via
+            la table produits, au prix de l'extraction — pour refléter ce
+            qui a réellement été encaissé, il faudrait le prix au moment de
+            la vente, figé dans la transaction.
           </aside>
         </section>
 

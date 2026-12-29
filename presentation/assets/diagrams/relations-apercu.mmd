@@ -1,0 +1,29 @@
+%%{init: {"theme":"base","fontFamily":"Lato, sans-serif","themeCSS":".label.name{color:#FFFFFF}.label{color:#212121}","themeVariables":{"mainBkg":"#058DC7","nodeBorder":"#046A8F","rowOdd":"#FFFFFF","rowEven":"#F3F3F3","lineColor":"#999999","tertiaryColor":"#F3F3F3"}}}%%
+erDiagram
+    calendrier ||--o{ clients : "date_inscription"
+    calendrier ||--o{ employe : "date_debut"
+    calendrier ||--o{ vente_detail : "Date achat"
+    clients ||--o{ vente_detail : "CUSTOMER_ID"
+    employe ||--o{ vente_detail : "id_employe"
+    produits ||--o{ vente_detail : "EAN"
+
+    vente_detail {
+        char CUSTOMER_ID FK
+        char id_employe FK
+        varchar EAN FK
+        date Date_achat FK
+    }
+    clients {
+        char CUSTUMER_ID PK
+        date date_inscription FK
+    }
+    employe {
+        char id_employe PK
+        date date_debut FK
+    }
+    produits {
+        varchar EAN PK
+    }
+    calendrier {
+        date date PK
+    }

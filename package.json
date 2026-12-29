@@ -7,6 +7,7 @@
     "diagram:architecture": "mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.svg && mmdc -i docs/architecture/architecture.mmd -o docs/architecture/architecture.png -b white -s 2",
     "diagram:raw": "mmdc -i docs/data/raw/relations.mmd -o docs/data/raw/relations.svg && mmdc -i docs/data/raw/relations.mmd -o docs/data/raw/relations.png -b white -s 2",
     "diagram:olap": "mmdc -i docs/data/olap/schema-relationnel.mmd -o docs/data/olap/schema-relationnel.svg && mmdc -i docs/data/olap/schema-relationnel.mmd -o docs/data/olap/schema-relationnel.png -b white -s 2",
+    "diagram:apercu": "mmdc -i presentation/assets/diagrams/relations-apercu.mmd -o presentation/assets/diagrams/relations-apercu.svg && mmdc -i presentation/assets/diagrams/schema-olap-apercu.mmd -o presentation/assets/diagrams/schema-olap-apercu.svg",
     "diagram": "npm run diagram:architecture && npm run diagram:raw && npm run diagram:olap",
     "slides": "python3 -m http.server 4173 --bind 127.0.0.1 --directory presentation",
     "slides:vendor": "node presentation/scripts/copy-slides-vendor.mjs",
