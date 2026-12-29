@@ -224,7 +224,7 @@ La cible `make load-olap` dépend de `make create-olap` : elle recrée les quatr
 │   │   └── main.js                           (imports JS des polices @fontsource)
 │   ├── dist/                                 (non versionné : build esbuild des polices)
 │   ├── assets/
-│   │   └── diagrams/                         (SVG copiés depuis docs/ + vue simplifiée du schéma olap)
+│   │   └── diagrams/                         (architecture.svg + aperçus charte : relations et olap)
 │   ├── scripts/
 │   │   └── copy-slides-vendor.mjs
 │   └── vendor/                               (non versionné : copie reveal.js, make slides-vendor)
@@ -254,6 +254,8 @@ Le support de présentation est reconstruit en [reveal.js](https://revealjs.com)
 
 Les 16 slides suivent le déroulé du template : mission, analyse de la base (architecture, dictionnaire, schéma relationnel), prototype, requêtes SQL avec les résultats réels du 14 août 2024, puis les slides d'analyse des logs et de recommandations — pour l'instant des gabarits vides clairement marqués « À compléter », en attente des missions 2 et 3.
 
+Les slides remplies de la mission 1 sont écrites pour l'équipe métier : résultats et messages clés, sans choix techniques. Ceux-ci vivent dans les notes présentateur (touche `S`), qui portent le discours de soutenance de chaque slide — orienté mission, fluide et aéré, les termes techniques expliqués à leur première occurrence.
+
 ```bash
 npm install         # installe reveal.js, les polices @fontsource et esbuild
 make slides-vendor  # copie reveal.js et construit les polices
@@ -273,7 +275,7 @@ Détails :
 
 - `presentation/index.html` : les 16 slides et la configuration reveal (numérotation, ancres, fragments, notes présentateur via la touche `S`).
 - `presentation/css/theme/charte.css` : le thème charte, reconstitué depuis le XML du PPTX.
-- `presentation/assets/diagrams/` : SVG copiés depuis `docs/`, plus `schema-olap-apercu.mmd` — une vue simplifiée du schéma `olap` (tables et clés uniquement) rendue par `npx mmdc`, assez lisible à l'échelle d'une slide ; le schéma complet reste dans `docs/data/olap/`.
+- `presentation/assets/diagrams/` : `architecture.svg` copié depuis `docs/`, plus deux vues simplifiées rendues par la CLI Mermaid aux couleurs de la charte (entités bleu `#058DC7`, lignes d'attributs alternant blanc et `#F3F3F3`, relations grises `#999999`, police Lato) : `relations-apercu.mmd` — tables et clés de jointure de l'extraction, slide 5 — et `schema-olap-apercu.mmd` — schéma `olap`, slide 6. Les schémas complets restent dans `docs/data/raw/` et `docs/data/olap/`. Après toute régénération (`npm run diagram:apercu`), incrémenter le `?v=` des balises `<img>` correspondantes dans `index.html` pour contourner le cache du navigateur.
 - Netteté Safari/WebKit : reveal ajuste le deck avec un `transform: scale()` que WebKit rastérise une seule fois avant de le réduire au GPU — à échelle fractionnaire, tout le texte devient flou (Firefox et Chromium re-rastérisent, eux, à la taille finale). Un script en fin d'`index.html` remplace ce transform par un `zoom` CSS équivalent ; comme la fonction de layout de reveal réécrit les styles de `.slides` à chaque changement de slide, un `MutationObserver` reprend la main après chaque réécriture : la netteté tient à travers la navigation, les fragments, l'overview et les redimensionnements.
 - `presentation/scripts/copy-slides-vendor.mjs` : copie les fichiers `dist` de reveal.js depuis `node_modules/` vers `presentation/vendor/`. À rejouer après `npm update`.
 - Polices : `presentation/src/main.js` importe les CSS `@fontsource/montserrat` et `@fontsource/lato` (subsets latin et latin-ext, graisses 400/700 + italique), à la façon documentée par Fontsource. `npm run slides:fonts` (lancé par `make slides-vendor`) les assemble avec esbuild en `presentation/dist/main.css` et `presentation/dist/assets/` ; le HTML ne référence que ce fichier construit — `presentation/dist/` n'est pas versionné (`.gitignore`).
@@ -291,11 +293,13 @@ npm run diagram                 # génère tous les diagrammes
 npm run diagram:architecture    # schéma de l'architecture de l'entreprise
 npm run diagram:raw             # relations entre les tables de l'extraction
 npm run diagram:olap            # schéma relationnel du schéma olap
+npm run diagram:apercu          # aperçus du deck (relations et olap) aux couleurs de la charte
 ```
 
 - Architecture : source `docs/architecture/architecture.mmd`, sorties `architecture.svg` et `architecture.png`, documentation `docs/architecture/README.md`.
 - RAW : source `docs/data/raw/relations.mmd`, sorties `relations.svg` et `relations.png`, documentation `docs/data/raw/README.md`.
 - OLAP : source `docs/data/olap/schema-relationnel.mmd`, sorties `schema-relationnel.svg` et `schema-relationnel.png`, documentation `docs/data/olap/README.md`.
+- Aperçus du deck : sources `presentation/assets/diagrams/relations-apercu.mmd` et `schema-olap-apercu.mmd`, sorties SVG du même dossier — vues simplifiées aux couleurs de la charte (voir « Support de présentation »).
 
 ## Étapes suivantes
 

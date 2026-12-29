@@ -40,10 +40,32 @@
             </p>
           </div>
           <aside class="notes">
-            Bonjour. Je présente l'audit de l'environnement de données de
-            l'entreprise, mené à la suite d'une erreur constatée sur le cube
-            OLAP. Plan : contexte, analyse de la base, prototype et requêtes,
-            puis analyse des logs et recommandations.
+            <p>
+              Bonjour à toutes et à tous. Avant d'entrer dans le vif du
+              sujet, une minute de contexte : d'où vient cette erreur, et
+              pourquoi elle nous concerne tous.
+            </p>
+            <p>
+              Un cube OLAP, c'est la partie de la base de données qui
+              répond aux questions métier. La base opérationnelle enregistre
+              les ventes une à une, au fil de la journée ; le cube, lui, les
+              combine à l'avance — par client, par employé, par produit,
+              par période. C'est lui qui alimente les tableaux de bord
+              Power BI : quand l'équipe Data Analyse consulte le chiffre
+              d'affaires, c'est le cube qui répond.
+            </p>
+            <p>
+              Une erreur y a été constatée. Et le mot est faible : chaque
+              matin, des décisions se prennent sur ces chiffres. Si le cube
+              se trompe, c'est toute la chaîne qui se trompe avec lui.
+            </p>
+            <p>
+              Trois chantiers nous ont été confiés : comprendre l'existant
+              et vérifier le chiffre d'affaires, comprendre ce qui s'est
+              passé grâce aux logs de la base, puis proposer des
+              recommandations pour que cela ne se reproduise plus. C'est le
+              chemin de cette présentation.
+            </p>
           </aside>
         </section>
 
@@ -91,10 +113,42 @@
             </div>
           </div>
           <aside class="notes">
-            Trois chantiers : auditer l'architecture et les données (réalisé et
-            vérifié dans le prototype), analyser les logs (à venir) et
-            recommander des actions (à venir). Les livrables — ce support et
-            le rapport d'audit — seront produits en fin de projet.
+            <p>
+              Pour répondre à cet incident, la mission découpe le travail en
+              trois chantiers. Trois questions, dans l'ordre : qu'avons-nous
+              ? que s'est-il passé ? comment éviter que cela se reproduise ?
+            </p>
+            <p>
+              Première question : qu'avons-nous ? Auditer l'architecture et
+              les données — comprendre comment l'entreprise est organisée
+              autour de sa base, et ce que contiennent réellement les
+              données du cube. Concrètement : un dictionnaire des données,
+              un schéma relationnel, puis un prototype local pour vérifier
+              le chiffre d'affaires nous-mêmes. C'est le socle de tout le
+              reste.
+            </p>
+            <p>
+              Deuxième question : que s'est-il passé ? Les logs de la base
+              sont l'historique de ses modifications — chaque action
+              enregistrée, avec son auteur et sa date. Importés dans le
+              prototype puis croisés avec les données, ils permettent de
+              reconstituer le scénario de l'erreur.
+            </p>
+            <p>
+              Troisième question : comment éviter que cela se reproduise ?
+              Rédiger des mesures correctives — des garde-fous sur les
+              données (clés étrangères, contraintes) et des contrôles
+              automatiques (triggers, procédures stockées) — puis les
+              tester sur le prototype pour en montrer les impacts réels,
+              avec leurs avantages, leurs inconvénients, ce que cela
+              change pour l'organisation, le planning et les coûts.
+            </p>
+            <p>
+              Au bout du compte, deux livrables : ce support de
+              présentation et le rapport d'audit. L'objectif tient dans le
+              mot qu'emploie Hugo : la résilience — des données qui
+              restent fiables même quand quelque chose tourne mal.
+            </p>
           </aside>
         </section>
 
@@ -127,6 +181,39 @@
               <li class="fragment">Conclusion</li>
             </ul>
           </div>
+          <aside class="notes">
+            <p>
+              Le fil de cette présentation, c'est celui d'une enquête : on
+              établit d'abord les faits, on remonte la piste, puis on
+              propose des remèdes.
+            </p>
+            <p>
+              L'incident et la mission : vous venez de les voir — une
+              erreur sur le cube, trois chantiers confiés par Hugo.
+            </p>
+            <p>
+              L'existant ensuite : l'architecture par laquelle circulent
+              les données, et ce qu'elles contiennent réellement.
+            </p>
+            <p>
+              Puis l'enquête : on reconstruit le cube chez nous, et on
+              vérifie le chiffre d'affaires de nos propres yeux — par
+              les requêtes SQL, les questions posées directement à la
+              base de données.
+            </p>
+            <p>
+              La suite : plonger dans les logs — l'historique de la base —
+              pour comprendre ce qui s'est passé.
+            </p>
+            <p>
+              Les recommandations : des mesures correctives testées d'abord
+              sur le prototype, avec leurs avantages, leurs coûts et leur
+              planning.
+            </p>
+            <p>
+              Et une conclusion, pour retenir l'essentiel.
+            </p>
+          </aside>
         </section>
 
         <!-- ============================================================
@@ -176,10 +263,35 @@
             </div>
           </div>
           <aside class="notes">
-            Le schéma documente l'existant tel que fourni. Trois flux :
-            base vers cube, base vers site/ERP, cube vers Power BI. Le point
-            d'attention pour la suite : aucune couche d'intégration entre la
-            base et le cube.
+            <p>
+              Première étape de l'enquête : comprendre le terrain. Avant de
+              chercher l'erreur, il faut savoir comment circulent les
+              données de l'entreprise. C'est ce que montre ce schéma —
+              l'existant, tel qu'il nous a été fourni.
+            </p>
+            <p>
+              Au départ, la base de données en live — le serveur SQL où
+              chaque vente est enregistrée, au fil de la journée. C'est la
+              source de tout : elle alimente à la fois le cube OLAP, et le
+              site internet et l'ERP de l'entreprise — les outils avec
+              lesquels on vend et on gère les stocks. Le cube, lui,
+              alimente les tableaux de bord Power BI de l'équipe Data
+              Analyse.
+            </p>
+            <p>
+              Autrement dit : trois flux, et un seul point commun — la
+              base en live. Quand elle change, tout le monde suit.
+            </p>
+            <p>
+              Et un détail a tout son importance : entre la base et le
+              cube, il n'y a rien. Ni entrepôt de données — une zone
+              intermédiaire où l'on vérifie et historise — ni ETL, un
+              outil qui extrait, contrôle et charge les données. Le cube
+              lit directement dans la base. C'est rapide, mais c'est aussi
+              la première piste de l'enquête : si une donnée fausse entre
+              dans la base, rien ne la filtre avant le cube — et elle se
+              retrouve dans les tableaux de bord.
+            </p>
           </aside>
         </section>
 
@@ -258,11 +370,51 @@
             </div>
           </div>
           <aside class="notes">
-            L'extraction à plat du cube OLAP contient 5 feuilles importées
-            telles quelles dans le schéma raw du prototype : aucune
-            transformation, aucun typage. Le dictionnaire des données documente
-            chaque colonne. Toutes les valeurs de jointure existent dans les
-            tables référencées.
+            <p>
+              Voici la matière première de l'enquête : l'extraction à plat
+              du cube OLAP. « À plat », c'est-à-dire tout ce que le cube
+              contient, étalé dans cinq feuilles de calcul — une
+              photographie de ses données au 14 août 2024. Cette slide
+              répond aux deux questions de la première mission, et en
+              présente les deux livrables : le dictionnaire des données
+              et le schéma relationnel.
+            </p>
+            <p>
+              Le contenu d'abord. Cinq feuilles, 63 769 lignes au total.
+              Le gros morceau : vente_detail, plus de 41 000 lignes de
+              ventes. Autour, les produits — 18 040 —, les clients —
+              2 297 —, un calendrier de dates, et la feuille Employé —
+              56 personnes.
+            </p>
+            <p>
+              Trois détails retiennent l'attention, ils sont dans le
+              dictionnaire. Les dates, d'abord : dans l'extraction, elles
+              se présentent sous forme de nombres — 45 518 correspond au
+              14 août 2024. Ce n'est pas une anomalie : c'est la
+              représentation interne d'Excel, qui compte les jours
+              écoulés depuis le 1er janvier 1900 ; ce format est celui
+              de l'extraction à plat, pas de la base. Le prototype les
+              a reconverties en vraies dates — en contournant au passage
+              un piège d'Excel, un 29 février 1900 qui n'a jamais existé.
+              Le client, ensuite, s'écrit CUSTUMER_ID — avec un U. Là,
+              c'est une vraie coquille, d'origine celle-là, et on l'a
+              conservée volontairement pour rester fidèle à la source.
+              Enfin, la feuille Employé contient des données
+              personnelles : noms, prénoms, adresses mail, et même des
+              empreintes de mots de passe — c'est pour cela que le
+              prototype les pseudonymise.
+            </p>
+            <p>
+              Le schéma, maintenant : la table des ventes est au cœur du
+              dispositif — chaque vente relie un client, un employé, un
+              produit et une date. Et toutes les clés correspondent :
+              chaque vente pointe vers des lignes qui existent
+              réellement. Sur ce point, les données sont saines.
+            </p>
+            <p>
+              Il reste à faire parler ces données — c'est le rôle du
+              prototype.
+            </p>
           </aside>
         </section>
 
@@ -318,19 +470,61 @@
             </div>
           </div>
           <aside class="notes">
-            Pourquoi un prototype local : l'erreur vit dans le cube de
-            production, impossible d'y enquêter sans risque. Le prototype
-            reconstitue l'extraction hors de l'entreprise : une couche brute
-            (schéma raw) garde la matière première intacte, une couche
-            modélisée (schéma olap) applique les conversions — dates, typage,
-            pseudonymisation des employés. Chaque chargement est contrôlé
-            ligne à ligne par des scripts d'audit : les chiffres présentés
-            ensuite sont vérifiés, pas déclarés. Ce prototype servira aussi
-            de banc d'essai aux mesures correctives (triggers, contraintes,
-            procédures stockées) : chaque action y sera testée avant d'être
-            recommandée. Choix techniques volontairement hors de la slide :
-            PostgreSQL sous Docker, reproductible via make import et
-            make load-olap — détails dans le README.
+            <p>
+              Question suivante de l'enquête : ce cube, comment le vérifier
+              sans y toucher ? Impossible d'aller bidouiller la base de
+              production — c'est elle qui enregistre les ventes en ce
+              moment même. La solution : en reconstituer une copie locale
+              et sûre, qu'on peut interroger sans risque. C'est le
+              prototype.
+            </p>
+            <p>
+              Ce prototype garde deux exemplaires des données. Le
+              premier, brut : l'extraction telle quelle, sans
+              transformation. Double rôle : pièce à conviction intacte
+              pour l'audit, et porte d'entrée des données. Le fichier
+              Excel n'y est lu qu'une fois — versé dans les tables
+              brutes, il quitte définitivement le processus. Un choix
+              délibéré : une fois les données en base, tout se fait en
+              SQL — la transposition vers le modèle relationnel, les
+              conversions, les vérifications. Rien ne repasse par un
+              tableur, tout est scripté — donc rejouable et vérifiable.
+              Le second exemplaire, c'est le modèle en étoile que vous
+              voyez : les ventes au centre, clients, employés et produits
+              autour — avec de vraies dates, et des personnes protégées.
+            </p>
+            <p>
+              Protégées par la pseudonymisation — les clients arrivaient
+              déjà sous forme de codes dans l'extraction, les employés
+              ont reçu EMP-001 à EMP-056 au chargement. On s'est arrêté
+              là volontairement : la pseudonymisation garde le lien avec
+              la personne — il reste possible de le rétablir si une
+              enquête doit l'exiger — là où l'anonymisation le
+              détruirait définitivement. Les analyses travaillent sur
+              des codes ; la donnée reste une donnée personnelle, donc
+              protégée.
+            </p>
+            <p>
+              Reste la question de confiance : peut-on croire cette
+              copie ? Chaque ligne de l'extraction a été retrouvée dans
+              le modèle, une par une — rien de perdu, rien d'altéré. Les
+              chiffres qui suivent ne sont donc pas déclarés : ils sont
+              vérifiés.
+            </p>
+            <p>
+              Ce prototype jouera un dernier rôle : banc d'essai des
+              recommandations. Chaque mesure corrective dont on parlera —
+              les garde-fous et les contrôles automatiques — y sera
+              testée avant d'être proposée, pour en montrer les impacts
+              réels.
+            </p>
+            <p>
+              Pour les curieux de la technique : le tout tourne sous
+              PostgreSQL dans Docker — un environnement isolé sur ma
+              machine — entièrement reproductible : deux commandes
+              recréent la base de zéro. Les détails sont dans le README
+              du projet.
+            </p>
           </aside>
         </section>
 
@@ -373,15 +567,32 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
             </p>
           </div>
           <aside class="notes">
-            Première question d'Hugo : le chiffre d'affaires du 14 août.
-            Le CA est la somme des prix des produits achetés, la table de faits
-            ne contenant ni quantité ni montant. Observation d'audit, en
-            rédigeant cette requête : le chiffre des ventes se calcule depuis
-            la table des produits, pas depuis la table des ventes. Une vente
-            ne porte aucune valeur propre — elle vaut le prix catalogue de
-            son produit. C'est incohérent en soi : la valeur d'une transaction
-            devrait venir de la transaction. Le filtre sur la date est
-            explicite bien que l'extraction ne contienne que cette journée.
+            <p>
+              Première question d'Hugo : que vaut le chiffre d'affaires du
+              14 août ? Voici la réponse : 41 377 ventes, pour un total de
+              284 243,88 euros. Et ce chiffre n'est pas sorti d'une
+              calculatrice : c'est la base qui l'a calculé, ligne par
+              ligne — la requête est affichée, elle tient en quelques
+              lignes.
+            </p>
+            <p>
+              On la lit simplement : on part des ventes du 14 août, on
+              relie chaque vente à son produit pour connaître son prix,
+              et on additionne. C'est tout. Deux précisions : le filtre
+              sur la date est explicite, même si l'extraction ne
+              contient que cette journée ; et le prix vient du produit,
+              la vente ne portant ni quantité ni montant.
+            </p>
+            <p>
+              C'est justement là qu'une chose frappe, quand on écrit
+              cette requête : le chiffre des ventes se calcule depuis la
+              table des produits, pas depuis la table des ventes. Une
+              vente ne porte aucune valeur en elle-même — elle vaut le
+              prix catalogue de son produit au moment où l'on
+              interroge. La valeur d'une transaction devrait venir de
+              la transaction. On garde ce constat en tête pour la
+              suite.
+            </p>
           </aside>
         </section>
 
@@ -427,10 +638,6 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
                     <tr><td>10</td><td><code>CUST-IHN1HQRI7PYJ</code></td><td class="num">463,73&nbsp;€</td></tr>
                   </tbody>
                 </table>
-                <p class="scope-note" style="margin-top: 12px; font-size: 17px">
-                  Le 11<sup>e</sup> client réalise 429,45&nbsp;€ : pas d'égalité
-                  à la 10<sup>e</sup> place.
-                </p>
               </div>
               <div class="col-narrow">
                 <pre style="font-size: 15px"><code class="language-sql">SELECT
@@ -450,13 +657,27 @@ LIMIT 10;</code></pre>
             </div>
           </div>
           <aside class="notes">
-            Deuxième question : le top 10 des clients. Les clients sont
-            identifiés par des pseudonymes, sans données nominatives. La
-            coupure est nette à la 10e place. Même limite que pour le CA
-            total : chaque vente est valorisée au prix de la table produits —
-            le prix au moment de l'extraction, pas le prix au moment de la
-            vente. Ce classement repose donc sur la table produits, pas sur
-            ce qui a réellement été payé par chaque client.
+            <p>
+              Deuxième question d'Hugo : les dix premiers clients du
+              14 août. Voici le classement : CUST-JNSOZSFORR88 en tête
+              avec 846,86 euros, et une chute rapide ensuite — le
+              dixième est déjà passé sous les 465 euros.
+            </p>
+            <p>
+              La requête suit la même logique que la précédente : les
+              ventes du jour, reliées à leurs produits, additionnées —
+              cette fois client par client, puis on garde les dix
+              premiers. Et pas de mauvaise surprise possible côté
+              confidentialité : les clients sont des codes, aucune
+              donnée nominative ne sort.
+            </p>
+            <p>
+              Et la même limite s'applique : chaque vente est valorisée
+              au prix de la table produits — le prix au moment de
+              l'extraction, pas le prix au moment de la vente. Ce
+              classement repose donc sur la table produits, pas sur ce
+              qui a réellement été payé par chaque client.
+            </p>
           </aside>
         </section>
 
@@ -502,17 +723,9 @@ LIMIT 10;</code></pre>
                     <tr><td>10</td><td><code>EMP-043</code></td><td class="num">6 094,62&nbsp;€</td><td class="num">2,14&nbsp;%</td></tr>
                   </tbody>
                 </table>
-                <p class="scope-note" style="margin-top: 10px; font-size: 17px">
-                  56 employés, tous avec au moins une vente — de
-                  2 726,18&nbsp;€ (<code>EMP-038</code>) à 7 818,82&nbsp;€
-                  (<code>EMP-052</code>).
-                </p>
               </div>
-              <div class="col-narrow">
-                <pre style="font-size: 15px"><code class="language-sql">-- CTE : CA total, puis CA par employé
--- Requête complète :
--- sql/queries/revenue_queries.sql
-SELECT
+              <div class="col-narrow" style="flex-basis: 43%">
+                <pre style="font-size: 15px"><code class="language-sql">SELECT
     employees.pseudonym,
     ca_e.chiffre_affaires,
     ROUND(ca_e.chiffre_affaires * 100
@@ -528,15 +741,30 @@ ORDER BY ca_e.chiffre_affaires DESC,
             </div>
           </div>
           <aside class="notes">
-            Troisième question : la part encaissée par employé. La requête
-            complète utilise deux CTE : le CA total du jour, puis le CA par
-            employé ; la part est le rapport entre les deux. Tous les
-            employés ont vendu ce jour-là ; la répartition est relativement
-            homogène (0,96 % à 2,75 %). Même limite que pour les questions
-            précédentes : les ventes de chaque employé sont valorisées via
-            la table produits, au prix de l'extraction — pour refléter ce
-            qui a réellement été encaissé, il faudrait le prix au moment de
-            la vente, figé dans la transaction.
+            <p>
+              Troisième question d'Hugo : la part du chiffre d'affaires
+              encaissée par chaque employé. Les 56 employés ont tous vendu
+              ce 14 août — la répartition est homogène : du simple à
+              presque le triple entre le plus petit chiffre, 2 726 euros,
+              et le plus grand, 7 818 euros. Chacun pèse ainsi entre 1 %
+              et 2,75 % de la recette du jour. Personne ne domine, personne
+              ne manque à l'appel.
+            </p>
+            <p>
+              La requête procède en deux temps, comme le suggère l'extrait
+              à l'écran : d'abord le chiffre du jour — le total —, puis
+              le chiffre par employé ; la part est le rapport entre les
+              deux. La requête complète est livrée avec le dossier du
+              projet.
+            </p>
+            <p>
+              Même limite que pour les deux questions précédentes :
+              chaque vente est valorisée au prix de la table produits, au
+              moment de l'extraction. Pour refléter ce que chaque employé
+              a réellement encaissé, il faudrait le prix au moment de la
+              vente — figé dans la transaction. Ce constat suivra son
+              chemin dans la suite de l'audit.
+            </p>
           </aside>
         </section>
 
