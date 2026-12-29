@@ -316,3 +316,40 @@ LEFT JOIN olap.employees AS e
 WHERE e.id IS NULL
 GROUP BY l.user_id, LENGTH(l.user_id)
 ORDER BY lignes DESC;
+
+-- Structure et types des colonnes de olap.logs.
+SELECT
+    column_name,
+    data_type,
+    is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'olap'
+  AND table_name = 'logs'
+ORDER BY ordinal_position;
+
+-- Contenu des logs : volumétrie, utilisateurs, lignes cibles et dates.
+SELECT
+    COUNT(*) AS lignes,
+    COUNT(DISTINCT user_id) AS utilisateurs_distincts,
+    COUNT(DISTINCT row_id) AS lignes_ciblees_distinctes,
+    MIN(log_date) AS date_min,
+    MAX(log_date) AS date_max
+FROM olap.logs;
+
+-- Contenu des logs : liste des actions possibles et volume par action.
+SELECT
+    action,
+    COUNT(*) AS lignes
+FROM olap.logs
+GROUP BY action
+ORDER BY action;
+
+-- Contenu des logs : répartition par action, table cible et champ.
+SELECT
+    action,
+    target_table,
+    field_name,
+    COUNT(*) AS lignes
+FROM olap.logs
+GROUP BY action, target_table, field_name
+ORDER BY action, target_table, field_name;
