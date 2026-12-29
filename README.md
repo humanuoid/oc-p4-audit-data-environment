@@ -9,7 +9,7 @@ Le projet utilise PostgreSQL via Docker, avec la base `poc_olap` organisée en d
 | Schéma | Rôle | Contenu |
 | --- | --- | --- |
 | `raw` | Zone d'atterrissage | 6 tables texte issues des classeurs, sans contrainte ni transformation |
-| `olap` | Modèle cible | `customers`, `employees`, `products`, `sales` et `logs` (table d'audit créée, pas encore chargée) |
+| `olap` | Modèle cible | `customers`, `employees`, `products`, `sales` et `logs` |
 
 Le pipeline sépare la structure et les données :
 
@@ -35,7 +35,7 @@ make import
 make load-olap
 ```
 
-`make import` crée `.env` si besoin, installe les dépendances, démarre PostgreSQL et pgAdmin, télécharge les classeurs, recrée `raw` et charge ses 6 tables. `make load-olap` recrée ensuite `olap` et charge ses 4 tables métier depuis `raw`.
+`make import` crée `.env` si besoin, installe les dépendances, démarre PostgreSQL et pgAdmin, télécharge les classeurs, recrée `raw` et charge ses 6 tables. `make load-olap` recrée ensuite `olap` et charge ses 5 tables depuis `raw`.
 
 Attention : ces commandes suppriment les données existantes des schémas qu'elles recréent.
 
@@ -53,7 +53,7 @@ make create-raw   # recrée le schéma raw et ses 6 tables
 make import-raw   # recrée raw et charge les classeurs
 make import       # enchaîne download, create-raw et import-raw
 make create-olap  # recrée le schéma olap et ses 5 tables
-make load-olap    # recrée olap et charge ses 4 tables métier
+make load-olap    # recrée olap et charge ses 5 tables
 ```
 
 ## Configuration

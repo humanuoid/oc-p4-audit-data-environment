@@ -1,6 +1,6 @@
 -- Chargement du schéma OLAP du prototype local PostgreSQL depuis le schéma raw.
 --
--- Le script suppose que les quatre tables olap existent et sont vides.
+-- Le script suppose que les cinq tables olap existent et sont vides.
 -- La cible make load-olap recrée les tables avant de l'exécuter.
 -- Le schéma raw n'est pas modifié.
 --
@@ -63,5 +63,27 @@ SELECT
     DATE '1899-12-30' + CAST("Date achat" AS INTEGER) AS purchase_date,
     "ID ticket" AS ticket_number
 FROM raw.vente_detail;
+
+-- Logs : une ligne par champ modifié, avec les valeurs texte de raw.logs.
+-- La date est convertie depuis le numéro de série Excel. field_name et
+-- new_value restent NULL pour les suppressions. L'identifiant id est généré.
+INSERT INTO olap.logs (
+    user_id,
+    log_date,
+    action,
+    target_table,
+    row_id,
+    field_name,
+    new_value
+)
+SELECT
+    "id_user" AS user_id,
+    DATE '1899-12-30' + CAST("date" AS INTEGER) AS log_date,
+    "action" AS action,
+    "table_insert" AS target_table,
+    "id_ligne" AS row_id,
+    "champs" AS field_name,
+    "detail" AS new_value
+FROM raw.logs;
 
 COMMIT;
