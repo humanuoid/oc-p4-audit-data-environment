@@ -4,7 +4,7 @@ DB_NAME ?= poc_olap
 DB_USER ?= postgres
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up import create-olap load-olap slides slides-vendor slides-pdf
+.PHONY: help env install up download create-raw import-raw import create-olap load-olap slides slides-vendor slides-pdf
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -18,8 +18,16 @@ install: ## Installe les dépendances Python avec uv
 up: ## Démarre PostgreSQL et pgAdmin avec Docker
 	docker compose up -d --wait
 
-import: env install up ## Crée .env, installe les dépendances, démarre Docker et importe les données
+download: env install up ## Crée .env, installe les dépendances, démarre Docker et télécharge les classeurs
+	uv run python src/ingestion/download_sources.py
+
+create-raw: env up ## Recrée le schéma raw et crée ses 6 tables
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/raw/create_tables.sql
+
+import-raw: download create-raw ## Charge les données des classeurs dans le schéma raw
 	uv run python src/ingestion/import_raw.py
+
+import: import-raw ## Télécharge les sources, recrée raw et importe les données
 
 create-olap: env up ## Recrée le schéma olap et crée ses tables
 	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/olap/create_tables.sql

@@ -51,4 +51,20 @@ CREATE TABLE olap.sales (
         REFERENCES olap.products (ean)
 );
 
+-- Logs : une ligne par champ modifié, reprise du classeur Logs.xlsx.
+-- Aucune clé étrangère : row_id pointe vers plusieurs tables et certaines
+-- lignes supprimées n'existent plus dans olap. field_name et new_value sont
+-- NULL pour les suppressions.
+CREATE TABLE olap.logs (
+    id BIGINT GENERATED ALWAYS AS IDENTITY,
+    user_id VARCHAR NOT NULL,
+    log_date DATE NOT NULL,
+    action VARCHAR NOT NULL,
+    target_table VARCHAR NOT NULL,
+    row_id VARCHAR NOT NULL,
+    field_name VARCHAR,
+    new_value VARCHAR,
+    CONSTRAINT logs_pkey PRIMARY KEY (id)
+);
+
 COMMIT;

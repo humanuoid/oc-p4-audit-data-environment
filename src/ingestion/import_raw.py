@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Télécharge l'extraction OLAP et l'importe dans le schéma raw de poc_olap."""
+"""Charge les classeurs Excel dans les tables du schéma raw de poc_olap.
+
+Les tables doivent déjà exister : elles sont créées par
+sql/raw/create_tables.sql (make create-raw). Le téléchargement des classeurs
+est géré séparément par src/ingestion/download_sources.py (make download).
+"""
 
 import os
 from datetime import datetime
@@ -7,47 +12,38 @@ from pathlib import Path
 
 import openpyxl
 import psycopg
-import requests
 from dotenv import load_dotenv
 from openpyxl.utils.datetime import to_excel
-from psycopg import sql
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 
-SOURCE_URL = os.getenv("SOURCE_URL")
 RAW_FILE = PROJECT_ROOT / "resources" / "extraction-cube-olap-2024-08-14.xlsx"
+LOGS_FILE = PROJECT_ROOT / "resources" / "extraction-logs-2024.08.14.xlsx"
 
-# Feuille Excel -> table du schéma raw
-SHEETS = {
-    "Vente Détail": "vente_detail",
-    "Produits": "produits",
-    "Clients": "clients",
-    "Calendrier": "calendrier",
-    "Employé": "employe",
-}
+# Pour chaque classeur : feuille Excel -> table du schéma raw.
+WORKBOOKS = [
+    (
+        RAW_FILE,
+        {
+            "Vente Détail": "vente_detail",
+            "Produits": "produits",
+            "Clients": "clients",
+            "Calendrier": "calendrier",
+            "Employé": "employe",
+        },
+    ),
+    (
+        LOGS_FILE,
+        {
+            "Logs": "logs",
+        },
+    ),
+]
 
 
 def format_number(number):
     return f"{number:,}".replace(",", " ")
-
-
-def download_source():
-    """Télécharge le classeur s'il n'est pas déjà présent localement."""
-    if RAW_FILE.exists():
-        return False, RAW_FILE.stat().st_size
-
-    if not SOURCE_URL:
-        raise SystemExit(
-            "SOURCE_URL est absente. Copie .env.example vers .env "
-            "puis renseigne l'URL source."
-        )
-
-    response = requests.get(SOURCE_URL, timeout=60)
-    response.raise_for_status()
-    RAW_FILE.parent.mkdir(parents=True, exist_ok=True)
-    RAW_FILE.write_bytes(response.content)
-    return True, len(response.content)
 
 
 def cell_to_text(value):
@@ -63,147 +59,91 @@ def cell_to_text(value):
     return str(value)
 
 
-def read_workbook():
-    """Lit les 5 feuilles et retourne {feuille: (en-têtes, lignes)}."""
-    workbook = openpyxl.load_workbook(RAW_FILE, read_only=True, data_only=True)
-    if set(workbook.sheetnames) != set(SHEETS):
-        raise SystemExit(f"Feuilles inattendues dans le classeur : {workbook.sheetnames}")
+def read_sheet(workbook, sheet_name):
+    """Lit une feuille et retourne ses en-têtes et ses lignes en texte."""
+    rows = workbook[sheet_name].iter_rows(values_only=True)
+    headers = list(next(rows))
+    # Supprime les colonnes vides à droite (ex. Clients, Logs).
+    while headers and headers[-1] is None:
+        headers.pop()
 
-    sheets = {}
-    for sheet_name in SHEETS:
-        rows = workbook[sheet_name].iter_rows(values_only=True)
-        headers = list(next(rows))
-        # Supprime les colonnes vides à droite (ex. Clients).
-        while headers and headers[-1] is None:
-            headers.pop()
+    data = []
+    for row in rows:
+        values = list(row[: len(headers)])
+        if all(value is None for value in values):
+            continue
+        # Complète les lignes plus courtes (ex. DELETE des logs) avec NULL.
+        while len(values) < len(headers):
+            values.append(None)
+        data.append([cell_to_text(value) for value in values])
+    return headers, data
 
-        data = []
+
+def quote_identifier(name):
+    """Entoure un nom de colonne de guillemets SQL."""
+    return '"' + name.replace('"', '""') + '"'
+
+
+def import_table(cursor, table_name, headers, rows):
+    """Charge une table raw avec COPY et vérifie le nombre de lignes."""
+    columns = ", ".join(quote_identifier(header) for header in headers)
+    copy_query = f"COPY raw.{table_name} ({columns}) FROM STDIN"
+    with cursor.copy(copy_query) as copy:
         for row in rows:
-            values = row[: len(headers)]
-            if all(value is None for value in values):
-                continue
-            data.append([cell_to_text(value) for value in values])
-        sheets[sheet_name] = (headers, data)
-    return sheets
+            copy.write_row(row)
 
-
-def connection_params(dbname):
-    return {
-        "host": os.getenv("DB_HOST", "localhost"),
-        "port": int(os.getenv("DB_PORT", "5432")),
-        "user": os.getenv("DB_USER", "postgres"),
-        "password": os.getenv("DB_PASSWORD", "postgres"),
-        "dbname": dbname,
-    }
-
-
-def ensure_database(dbname):
-    """Crée la base si elle n'existe pas et indique si elle a été créée."""
-    last_error = None
-    # La base postgres est la base de maintenance habituelle.
-    # On essaie template1 si elle est absente.
-    for maintenance_db in ("postgres", "template1"):
-        try:
-            with psycopg.connect(
-                **connection_params(maintenance_db), autocommit=True
-            ) as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "SELECT 1 FROM pg_database WHERE datname = %s",
-                        (dbname,),
-                    )
-                    if cur.fetchone():
-                        return False
-                    cur.execute(
-                        sql.SQL("CREATE DATABASE {}").format(sql.Identifier(dbname))
-                    )
-                    return True
-        except psycopg.OperationalError as exc:
-            last_error = exc
-
-    raise SystemExit(
-        "Connexion PostgreSQL impossible. Vérifie que Docker est démarré "
-        f"(make up) et les variables DB_* du fichier .env.\n{last_error}"
-    )
-
-
-def import_raw(dbname, sheets):
-    """Recrée le schéma raw et charge les feuilles dans des tables texte."""
-    with psycopg.connect(**connection_params(dbname)) as conn:
-        with conn.transaction():
-            with conn.cursor() as cur:
-                cur.execute("DROP SCHEMA IF EXISTS raw CASCADE")
-                cur.execute("CREATE SCHEMA raw")
-                cur.execute("CREATE SCHEMA IF NOT EXISTS olap")
-
-                results = []
-                for sheet_name, table_name in SHEETS.items():
-                    headers, rows = sheets[sheet_name]
-                    columns = sql.SQL(", ").join(
-                        sql.SQL("{} text").format(sql.Identifier(header))
-                        for header in headers
-                    )
-                    cur.execute(
-                        sql.SQL("CREATE TABLE {}.{} ({})").format(
-                            sql.Identifier("raw"),
-                            sql.Identifier(table_name),
-                            columns,
-                        )
-                    )
-
-                    copy_query = sql.SQL("COPY {}.{} ({}) FROM STDIN").format(
-                        sql.Identifier("raw"),
-                        sql.Identifier(table_name),
-                        sql.SQL(", ").join(
-                            sql.Identifier(header) for header in headers
-                        ),
-                    )
-                    with cur.copy(copy_query) as copy:
-                        for row in rows:
-                            copy.write_row(row)
-
-                    cur.execute(
-                        sql.SQL("SELECT count(*) FROM {}.{}").format(
-                            sql.Identifier("raw"),
-                            sql.Identifier(table_name),
-                        )
-                    )
-                    count = cur.fetchone()[0]
-                    if count != len(rows):
-                        raise RuntimeError(
-                            f"Écart de volume pour {sheet_name} : "
-                            f"{count} lignes en base pour {len(rows)} lues."
-                        )
-                    results.append((sheet_name, table_name, count))
-    return results
+    cursor.execute(f"SELECT COUNT(*) FROM raw.{table_name}")
+    count = cursor.fetchone()[0]
+    if count != len(rows):
+        raise RuntimeError(
+            f"Écart de volume pour raw.{table_name} : "
+            f"{count} lignes en base pour {len(rows)} lues."
+        )
+    return count
 
 
 def main():
     dbname = os.getenv("DB_NAME", "poc_olap")
 
-    print("1/4 Récupération du classeur source...")
-    downloaded, size = download_source()
-    status = "téléchargé" if downloaded else "déjà présent, téléchargement ignoré"
-    print(f"    {RAW_FILE.relative_to(PROJECT_ROOT)} : {status}")
-    print(f"    Taille : {format_number(size)} octets")
+    for workbook_path, _sheets in WORKBOOKS:
+        if not workbook_path.exists():
+            raise SystemExit(
+                f"Classeur introuvable : {workbook_path.name}. "
+                "Lance make download."
+            )
 
-    print("2/4 Lecture du classeur...")
-    sheets = read_workbook()
-    for sheet_name, (headers, rows) in sheets.items():
+    print("Lecture des classeurs et import dans raw...")
+    results = []
+    with psycopg.connect(
+        host=os.getenv("DB_HOST", "localhost"),
+        port=int(os.getenv("DB_PORT", "5432")),
+        user=os.getenv("DB_USER", "postgres"),
+        password=os.getenv("DB_PASSWORD", "postgres"),
+        dbname=dbname,
+    ) as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                for workbook_path, sheets in WORKBOOKS:
+                    workbook = openpyxl.load_workbook(
+                        workbook_path, read_only=True, data_only=True
+                    )
+                    if set(workbook.sheetnames) != set(sheets):
+                        raise SystemExit(
+                            f"Feuilles inattendues dans le classeur "
+                            f"{workbook_path.name} : {workbook.sheetnames}"
+                        )
+                    for sheet_name, table_name in sheets.items():
+                        headers, rows = read_sheet(workbook, sheet_name)
+                        count = import_table(cur, table_name, headers, rows)
+                        results.append((table_name, len(headers), count))
+                    workbook.close()
+
+    for table_name, columns, count in results:
         print(
-            f"    {sheet_name} : {format_number(len(rows))} lignes, "
-            f"{len(headers)} colonnes"
+            f"    raw.{table_name} : {format_number(count)} lignes, "
+            f"{columns} colonnes"
         )
-
-    print(f"3/4 Préparation de la base {dbname}...")
-    created = ensure_database(dbname)
-    print("    Base créée." if created else "    Base déjà présente.")
-
-    print("4/4 Import dans le schéma raw...")
-    results = import_raw(dbname, sheets)
-    for sheet_name, table_name, count in results:
-        print(f"    {sheet_name} -> raw.{table_name} : {format_number(count)} lignes")
-    total = sum(count for _sheet, _table, count in results)
+    total = sum(count for _table, _columns, count in results)
     print(f"Import terminé : {format_number(total)} lignes chargées.")
 
 
