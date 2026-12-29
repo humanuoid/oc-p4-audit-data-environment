@@ -67,6 +67,34 @@ FROM raw.vente_detail;
 -- Logs : une ligne par champ modifié, avec les valeurs texte de raw.logs.
 -- La date est convertie depuis le numéro de série Excel. field_name et
 -- new_value restent NULL pour les suppressions. L'identifiant id est généré.
+-- Les noms de tables et de colonnes sont alignés sur le modèle olap.
+-- hash_mdp reste inchangé : cette colonne n'existe pas dans olap.employees,
+-- les données nominatives restant dans raw.employe.
+WITH translated_logs AS (
+    SELECT
+        "id_user" AS user_id,
+        DATE '1899-12-30' + CAST("date" AS INTEGER) AS log_date,
+        "action" AS action,
+        CASE "table_insert"
+            WHEN 'Ventes' THEN 'sales'
+            WHEN 'Produits' THEN 'products'
+            WHEN 'Client' THEN 'customers'
+            WHEN 'Employé' THEN 'employees'
+        END AS target_table,
+        "id_ligne" AS row_id,
+        CASE "champs"
+            WHEN 'CUSTUMER_ID' THEN 'customer_id'
+            WHEN 'id_employe' THEN 'employee_id'
+            WHEN 'EAN' THEN 'ean'
+            WHEN 'Date' THEN 'purchase_date'
+            WHEN 'ID ticket' THEN 'ticket_number'
+            WHEN 'prix' THEN 'price'
+            WHEN 'date_inscription' THEN 'registration_date'
+            ELSE "champs"
+        END AS field_name,
+        "detail" AS new_value
+    FROM raw.logs
+)
 INSERT INTO olap.logs (
     user_id,
     log_date,
@@ -77,13 +105,13 @@ INSERT INTO olap.logs (
     new_value
 )
 SELECT
-    "id_user" AS user_id,
-    DATE '1899-12-30' + CAST("date" AS INTEGER) AS log_date,
-    "action" AS action,
-    "table_insert" AS target_table,
-    "id_ligne" AS row_id,
-    "champs" AS field_name,
-    "detail" AS new_value
-FROM raw.logs;
+    user_id,
+    log_date,
+    action,
+    target_table,
+    row_id,
+    field_name,
+    new_value
+FROM translated_logs;
 
 COMMIT;
