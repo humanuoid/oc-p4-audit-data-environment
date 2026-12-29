@@ -3,7 +3,7 @@
 -- Base : poc_olap
 -- Schémas : raw (données importées du classeur) et olap (prototype chargé)
 --
--- Le script compare, pour chacune des quatre tables reprises dans olap,
+-- Le script compare, pour chacune des cinq tables reprises dans olap,
 -- les lignes attendues à partir de raw avec les lignes réellement chargées.
 -- La requête renvoie une ligne par table avec :
 --   - le nombre de lignes dans raw et dans olap ;
@@ -22,9 +22,16 @@
 --                       est généré, les colonnes nominatives restent dans raw)
 --   raw.produits     -> olap.products
 --   raw.vente_detail -> olap.sales
+--   raw.logs         -> olap.logs (colonnes alignées et date convertie ;
+--                       l'identifiant id est généré au chargement)
 --
 -- raw.calendrier n'a pas de table correspondante dans olap : les dates sont
 -- converties directement en colonnes DATE.
+--
+-- Un second contrôle vérifie que chaque user_id de olap.logs existe dans
+-- olap.employees (aucune clé étrangère n'est définie dans le schéma). Il
+-- renvoie une synthèse avec un résultat OK ou ECHEC, puis le détail des
+-- user_id absents.
 
 WITH
 -- Les dates de raw sont des numéros de série Excel. Comme dans load_data.sql,
@@ -102,6 +109,46 @@ ventes_chargees AS (
         purchase_date,
         ticket_number
     FROM olap.sales
+),
+
+-- Logs : les valeurs texte de raw.logs sont converties et alignées sur le
+-- modèle olap comme dans load_data.sql. L'identifiant id est généré au
+-- chargement et n'est donc pas comparé.
+logs_attendus AS (
+    SELECT
+        "id_user" AS user_id,
+        DATE '1899-12-30' + CAST("date" AS INTEGER) AS log_date,
+        "action" AS action,
+        CASE "table_insert"
+            WHEN 'Ventes' THEN 'sales'
+            WHEN 'Produits' THEN 'products'
+            WHEN 'Client' THEN 'customers'
+            WHEN 'Employé' THEN 'employees'
+        END AS target_table,
+        "id_ligne" AS row_id,
+        CASE "champs"
+            WHEN 'CUSTUMER_ID' THEN 'customer_id'
+            WHEN 'id_employe' THEN 'employee_id'
+            WHEN 'EAN' THEN 'ean'
+            WHEN 'Date' THEN 'purchase_date'
+            WHEN 'ID ticket' THEN 'ticket_number'
+            WHEN 'prix' THEN 'price'
+            WHEN 'date_inscription' THEN 'registration_date'
+            ELSE "champs"
+        END AS field_name,
+        "detail" AS new_value
+    FROM raw.logs
+),
+logs_charges AS (
+    SELECT
+        user_id,
+        log_date,
+        action,
+        target_table,
+        row_id,
+        field_name,
+        new_value
+    FROM olap.logs
 ),
 
 -- Synthèse des écarts pour chaque table reprise dans olap.
@@ -193,6 +240,28 @@ controles AS (
                 SELECT * FROM ventes_attendues
             ) AS ecart
         ) AS lignes_olap_en_trop
+    UNION ALL
+    SELECT
+        'raw.logs' AS table_raw,
+        'olap.logs' AS table_olap,
+        (SELECT COUNT(*) FROM logs_attendus) AS lignes_raw,
+        (SELECT COUNT(*) FROM logs_charges) AS lignes_olap,
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT * FROM logs_attendus
+                EXCEPT ALL
+                SELECT * FROM logs_charges
+            ) AS ecart
+        ) AS lignes_raw_absentes_olap,
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT * FROM logs_charges
+                EXCEPT ALL
+                SELECT * FROM logs_attendus
+            ) AS ecart
+        ) AS lignes_olap_en_trop
 )
 
 SELECT
@@ -211,3 +280,39 @@ SELECT
     END AS controle
 FROM controles
 ORDER BY table_raw;
+
+-- Contrôle des utilisateurs des logs : synthèse.
+-- user_id n'a pas de clé étrangère vers olap.employees. On vérifie que chaque
+-- user_id présent dans olap.logs correspond à un employé existant.
+WITH utilisateurs_absents AS (
+    SELECT
+        l.user_id,
+        COUNT(*) AS lignes
+    FROM olap.logs AS l
+    LEFT JOIN olap.employees AS e
+        ON l.user_id = e.id
+    WHERE e.id IS NULL
+    GROUP BY l.user_id
+)
+SELECT
+    (SELECT COUNT(*) FROM olap.logs) AS lignes_logs,
+    (SELECT COUNT(DISTINCT user_id) FROM olap.logs) AS utilisateurs_distincts,
+    (SELECT COUNT(*) FROM utilisateurs_absents) AS utilisateurs_absents,
+    COALESCE(SUM(lignes), 0) AS lignes_utilisateur_absent,
+    CASE
+        WHEN (SELECT COUNT(*) FROM utilisateurs_absents) = 0 THEN 'OK'
+        ELSE 'ECHEC'
+    END AS controle
+FROM utilisateurs_absents;
+
+-- Contrôle des utilisateurs des logs : détail des user_id absents.
+SELECT
+    l.user_id,
+    LENGTH(l.user_id) AS longueur,
+    COUNT(*) AS lignes
+FROM olap.logs AS l
+LEFT JOIN olap.employees AS e
+    ON l.user_id = e.id
+WHERE e.id IS NULL
+GROUP BY l.user_id, LENGTH(l.user_id)
+ORDER BY lignes DESC;
