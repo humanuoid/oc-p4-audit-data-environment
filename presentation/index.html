@@ -176,7 +176,7 @@
               <li class="fragment">L'incident et la mission</li>
               <li class="fragment">L'existant : architecture et données</li>
               <li class="fragment">L'enquête : prototype et requêtes SQL</li>
-              <li class="fragment">L'analyse des logs et la correction</li>
+              <li class="fragment">L'analyse des logs et l'intégration tardive</li>
               <li class="fragment">Recommandations</li>
               <li class="fragment">Conclusion</li>
             </ul>
@@ -204,8 +204,8 @@
             <p>
               Puis les logs — l'historique de la base — pour comprendre
               ce qui s'est passé : on croise les événements avec les
-              données, on trouve l'incident et on corrige la base sur
-              le prototype.
+              données, on identifie les insertions du 15 août et on
+              montre qu'elles complètent des tickets du 14 août.
             </p>
             <p>
               Les recommandations : des mesures correctives testées d'abord
@@ -259,7 +259,8 @@
                   </li>
                 </ul>
                 <p class="scope-note">
-                  Aucun entrepôt de données ni ETL entre la base et le cube.
+                  Ni entrepôt de données ni ETL ne sont représentés entre la
+                  base et le cube.
                 </p>
               </div>
             </div>
@@ -285,14 +286,15 @@
               base en live. Quand elle change, tout le monde suit.
             </p>
             <p>
-              Et un détail a tout son importance : entre la base et le
-              cube, il n'y a rien. Ni entrepôt de données — une zone
-              intermédiaire où l'on vérifie et historise — ni ETL, un
-              outil qui extrait, contrôle et charge les données. Le cube
-              lit directement dans la base. C'est rapide, mais c'est aussi
-              la première piste de l'enquête : si une donnée fausse entre
-              dans la base, rien ne la filtre avant le cube — et elle se
-              retrouve dans les tableaux de bord.
+              Et un détail a tout son importance : le schéma fourni ne
+              représente entre la base et le cube ni entrepôt de données
+              ni ETL, cet outil qui extrait, contrôle et charge les
+              données. Il montre seulement la base qui alimente
+              directement le cube. On ne peut pas en conclure qu'un
+              entrepôt ou un ETL n'existe pas : il n'est pas documenté.
+              C'est une piste de l'enquête : aucune étape de contrôle
+              n'est décrite avant le cube, et une donnée fausse peut se
+              retrouver dans les tableaux de bord.
             </p>
           </aside>
         </section>
@@ -433,22 +435,23 @@
               <div class="col-narrow">
                 <ul class="bullets" style="font-size: 21px">
                   <li>
-                    <strong>Une copie locale de l'extraction</strong> — la
-                    matière première de l'audit, conservée intacte.
+                    <strong>Une copie locale de l'extraction</strong> : la
+                    matière première de l'audit, conservée intacte dans
+                    <code>raw</code>.
                   </li>
                   <li>
-                    <strong>Un modèle en étoile (<code>olap</code>)</strong> —
+                    <strong>Un modèle en étoile (<code>olap</code>)</strong> :
                     les ventes au centre, entourées des clients, employés et
                     produits.
                   </li>
                   <li>
-                    <strong>Des données typées et protégées</strong> — dates
+                    <strong>Des données typées et protégées</strong> : dates
                     converties, employés pseudonymisés.
                   </li>
                   <li>
-                    <strong>Vérifié ligne à ligne</strong> — chaque ligne de
-                    l'extraction se retrouve dans le modèle : rien de perdu,
-                    rien d'altéré.
+                    <strong>Vérifié ligne à ligne</strong> : chaque ligne de
+                    l'extraction se retrouve dans le modèle, les 41 377 ventes
+                    sont conservées, sans altération.
                   </li>
                 </ul>
               </div>
@@ -505,9 +508,11 @@
             <p>
               Reste la question de confiance : peut-on croire cette
               copie ? Chaque ligne de l'extraction a été retrouvée dans
-              le modèle, une par une — rien de perdu, rien d'altéré. Les
-              chiffres qui suivent ne sont donc pas déclarés : ils sont
-              vérifiés.
+              le modèle, une par une : les 41 377 ventes sont bien là,
+              sans altération. Les chiffres qui suivent sont calculés sur
+              cet état, celui de l'extraction brute, vérifié dans la base.
+              L'analyse des logs expliquera ensuite la variation du chiffre
+              d'affaires par une intégration tardive.
             </p>
             <p>
               Ce prototype jouera un dernier rôle : banc d'essai des
@@ -559,27 +564,29 @@ JOIN olap.products
     ON products.ean = sales.ean
 WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
             <p class="scope-note" style="margin-top: 14px">
-              CA = somme des prix des produits : <code>sales</code> ne
-              comporte ni quantité ni montant. L'extraction ne contient qu'une
-              seule date d'achat.
+              État initial, avant l'analyse des logs. CA = somme des prix des
+              produits : <code>sales</code> ne comporte ni quantité ni
+              montant. L'extraction ne contient qu'une seule date d'achat.
             </p>
           </div>
           <aside class="notes">
             <p>
               Première question d'Hugo : que vaut le chiffre d'affaires du
-              14 août ? Voici la réponse : 41 377 ventes, pour un total de
-              284 243,88 euros. Et ce chiffre n'est pas sorti d'une
-              calculatrice : c'est la base qui l'a calculé, ligne par
-              ligne — la requête est affichée, elle tient en quelques
-              lignes.
+              14 août ? Dans l'extraction, la réponse est 41 377 ventes, pour
+              un total de 284 243,88 euros. Ce chiffre n'est pas sorti d'une
+              calculatrice : c'est la base qui l'a calculé, ligne par ligne.
+              L'analyse des logs montrera que 1 379 lignes ont été intégrées
+              tardivement le 15 août, mais qu'elles complètent des tickets
+              du 14 août : leur montant de 9 057,29 euros reste donc dans le
+              chiffre du 14 août. Avant cette intégration, le 14 août était
+              à 275 186,59 euros.
             </p>
             <p>
-              On la lit simplement : on part des ventes du 14 août, on
-              relie chaque vente à son produit pour connaître son prix,
-              et on additionne. C'est tout. Deux précisions : le filtre
-              sur la date est explicite, même si l'extraction ne
-              contient que cette journée ; et le prix vient du produit,
-              la vente ne portant ni quantité ni montant.
+              On lit la requête simplement : on part des ventes du 14 août,
+              on relie chaque vente à son produit pour connaître son prix, et
+              on additionne. Le filtre sur la date est explicite, même si
+              l'extraction ne contient que cette journée ; le prix vient du
+              produit, la vente ne portant ni quantité ni montant.
             </p>
             <p>
               C'est justement là qu'une chose frappe, quand on écrit
@@ -657,9 +664,12 @@ LIMIT 10;</code></pre>
           <aside class="notes">
             <p>
               Deuxième question d'Hugo : les dix premiers clients du
-              14 août. Voici le classement : CUST-JNSOZSFORR88 en tête
-              avec 846,86 euros, et une chute rapide ensuite — le
-              dixième est déjà passé sous les 465 euros.
+              14 août, dans l'état initial de l'extraction. Voici le
+              classement : CUST-JNSOZSFORR88 en tête avec 846,86 euros, et
+              une chute rapide ensuite : le dixième est déjà passé sous les
+              465 euros. Les lignes intégrées tardivement appartiennent à des
+              tickets du 14 août : elles sont déjà incluses dans ce
+              classement.
             </p>
             <p>
               La requête suit la même logique que la précédente : les
@@ -741,12 +751,14 @@ ORDER BY ca_e.chiffre_affaires DESC,
           <aside class="notes">
             <p>
               Troisième question d'Hugo : la part du chiffre d'affaires
-              encaissée par chaque employé. Les 56 employés ont tous vendu
-              ce 14 août — la répartition est homogène : du simple à
-              presque le triple entre le plus petit chiffre, 2 726 euros,
-              et le plus grand, 7 818 euros. Chacun pèse ainsi entre 1 %
-              et 2,75 % de la recette du jour. Personne ne domine, personne
-              ne manque à l'appel.
+              encaissée par chaque employé, dans l'état initial de
+              l'extraction. Les 56 employés ont tous vendu ce 14 août : la
+              répartition est homogène, du simple à presque le triple entre
+              le plus petit chiffre, 2 726 euros, et le plus grand,
+              7 818 euros. Chacun pèse entre 1 % et 2,75 % de la recette du
+              jour. Personne ne domine, personne ne manque à l'appel. Les
+              lignes intégrées tardivement concernent des tickets du 14 août :
+              elles sont incluses dans ces parts.
             </p>
             <p>
               La requête procède en deux temps, comme le suggère l'extrait
@@ -935,8 +947,8 @@ ORDER BY action, target_table;</code></pre>
                   Le croisement des logs avec les données
                 </p>
                 <p style="font-size: 17px; margin: 0 0 12px 0">
-                  Dernière valeur de chaque champ — <code>DISTINCT ON</code> —
-                  comparée à la table cible par <code>LEFT JOIN</code> : les
+                  Dernière valeur de chaque champ : <code>DISTINCT ON</code>
+                  comparée à la table cible par <code>LEFT JOIN</code>, les
                   orphelins restent visibles.
                 </p>
                 <table class="table-compact" style="font-size: 15px">
@@ -951,7 +963,7 @@ ORDER BY action, target_table;</code></pre>
                     <tr>
                       <td>Ventes × 5 champs</td>
                       <td class="num">41 377</td>
-                      <td>100&nbsp;% conformes — l'erreur n'est pas là</td>
+                      <td>41 377 ventes conformes aux logs sur 5 champs</td>
                     </tr>
                     <tr>
                       <td>Prix des produits</td>
@@ -979,7 +991,7 @@ ORDER BY action, target_table;</code></pre>
                 <p class="scope-note" style="margin-top: 10px; font-size: 15px">
                   Requêtes complètes :
                   <code>sql/audit/logs_verifications.sql</code> et
-                  <code>sql/audit/olap_verifications.sql</code>.
+                  <code>sql/audit/ticket_verifications.sql</code>.
                 </p>
               </div>
               <div>
@@ -991,33 +1003,27 @@ ORDER BY action, target_table;</code></pre>
                     margin-bottom: 8px;
                   "
                 >
-                  L'incident : une intégration tardive
+                  Le problème : une intégration tardive
                 </p>
                 <p style="font-size: 16px; margin: 0 0 10px 0">
-                  1 379 ventes du 14 août : c'est l'action d'insertion qui se
-                  déroule le <strong>15 août</strong> — une intégration
-                  tardive de données.
+                  1 379 lignes sont insérées le <strong>15 août</strong> avec
+                  la date d'achat du 14 août. Elles complètent des tickets
+                  déjà présents le 14 août : ce sont des ventes du 14 août
+                  intégrées en retard.
                 </p>
-                <pre style="font-size: 12px; line-height: 1.28; padding: 10px 16px"><code class="language-sql">BEGIN;
-DELETE FROM olap.sales
-WHERE id IN (
-    SELECT DISTINCT row_id
-    FROM olap.logs
-    WHERE target_table = 'sales'
-      AND action = 'INSERT'
-      AND log_date = DATE '2024-08-15'
-);
-SELECT
-    COUNT(*) AS nombre_ventes,
-    SUM(products.price) AS chiffre_affaires
-FROM olap.sales
-JOIN olap.products
-    ON products.ean = sales.ean
-WHERE sales.purchase_date = DATE '2024-08-14';
-COMMIT;</code></pre>
+                <pre style="font-size: 12px; line-height: 1.28; padding: 10px 16px"><code class="language-sql">SELECT
+    COUNT(*) AS lignes_tardives,
+    COUNT(*) FILTER (
+        WHERE ticket_present_before
+    ) AS sur_ticket_deja_present,
+    COUNT(*) FILTER (
+        WHERE product_already_present_in_ticket
+    ) AS doublons
+FROM audit.late_integration_sales;</code></pre>
                 <p style="font-size: 15px; margin: 8px 0 0 0">
-                  <strong>39 998 ventes · 275 186,59&nbsp;€</strong>, contre
-                  41 377 · 284 243,88&nbsp;€ avant.
+                  <strong>Avant intégration : 39 998 ventes, 275 186,59&nbsp;€</strong><br />
+                  Après intégration : 41 377 ventes, 284 243,88&nbsp;€<br />
+                  Écart : +1 379 ventes, +9 057,29&nbsp;€, même date d'achat
                 </p>
               </div>
             </div>
@@ -1026,45 +1032,44 @@ COMMIT;</code></pre>
             <p>
               Le principe du croisement : chaque log donne la dernière
               valeur connue d'un champ. La clé (table, ligne, champ)
-              est unique — 207 489 lignes, 207 489 clés — donc chaque
-              valeur notée peut être comparée à la table. DISTINCT ON
+              est unique : 207 489 lignes, 207 489 clés. DISTINCT ON
               garde la dernière valeur, et LEFT JOIN garde aussi les
               événements qui pointent vers des lignes absentes.
             </p>
             <p>
-              Résultat par table : ventes et clients, rien à signaler —
-              les logs confirment l'extraction, champ par champ. Les
-              anomalies sont ailleurs : 136 prix notés entre 45 292 et
-              45 639 — des nombres qui ressemblent à des dates Excel,
-              pas à des prix ; deux suppressions d'employés avec des
-              identifiants invalides — 33 caractères au lieu de 32 —
-              alors que les 56 employés sont toujours là ; sept mots
-              de passe mis à jour — rien d'alarmant, et le prototype
-              ne garde pas les mots de passe ; et un auteur inconnu —
-              33 caractères, avec un « z » — qui a signé 207 469 des
+              Résultat par table : clients, rien à signaler ; ventes,
+              41 377 ventes conformes aux logs sur les cinq champs. Les
+              1 379 lignes insérées le 15 août portent la même date d'achat
+              que les autres, le 14 août. Les autres anomalies sont ailleurs :
+              136 prix notés entre 45 292 et 45 639, des nombres qui
+              ressemblent à des dates Excel, pas à des prix ; deux
+              suppressions d'employés avec des identifiants invalides de
+              33 caractères au lieu de 32, alors que les 56 employés sont
+              toujours là ; sept mots de passe mis à jour, sans alerte, et le
+              prototype ne garde pas les mots de passe ; et un auteur inconnu
+              de 33 caractères, avec un « z », qui a signé 207 469 des
               207 489 lignes.
             </p>
             <p>
-              Mais le vrai problème n'est pas dans les valeurs : il est
-              dans les dates. Toutes les ventes sont conformes, et
-              pourtant pour 1 379 ventes du 14 août, c'est l'action
-              d'insertion qui se déroule le 15 août : les ventes sont
-              bien du 14, mais elles n'entrent dans la base que le
-              lendemain — le scénario d'une intégration tardive de
-              données. Le CA du 14 août a donc changé après coup :
-              c'est notre incident.
+              Mais le vrai problème est le moment d'intégration. Les 1 379
+              lignes insérées le 15 août portent la date d'achat du 14 août.
+              Le contrôle des tickets montre qu'elles complètent 762 couples
+              client-ticket déjà présents le 14 août, avec le même employé,
+              et qu'elles n'ont aucun doublon : ce sont des ventes du 14 août
+              intégrées tardivement. Avant leur intégration, le chiffre
+              d'affaires du 14 août était de 275 186,59 euros ; après, il est
+              de 284 243,88 euros. La variation constatée dans Power BI
+              s'explique ainsi, sans erreur de date.
             </p>
             <p>
-              La correction, c'est le script complet affiché : une
-              transaction — BEGIN et COMMIT encadrent l'opération — le
-              DELETE guidé par les logs, où le IN sélectionne
-              exactement les ventes dont l'insertion est datée du
-              15 août, puis une requête de contrôle : c'est la même
-              que celle du chiffre d'affaires en phase 1. Résultat :
-              39 998 ventes, 275 186,59 € — le chiffre d'affaires
-              d'avant l'intégration tardive, à comparer aux
-              284 243,88 € de la phase 1. Et rien n'est perdu :
-              make load-olap recharge le prototype à l'identique.
+              Aucune vente n'est supprimée ni redatée. Les logs restent
+              inchangés et gardent la trace de l'insertion du 15 août.
+              L'état avant reste consultable dans la vue
+              audit.sales_before_late_integration ; l'état après dans
+              olap.sales et audit.sales_after_late_integration. L'analyse
+              complète est documentée dans docs/analysis/late-integration.md.
+              make load-olap recharge les 41 377 ventes au 14 août et recrée
+              les vues ; le prototype est reproductible.
             </p>
           </aside>
         </section>
@@ -1281,16 +1286,13 @@ COMMIT;</code></pre>
             <h2 class="section-title">Conclusion</h2>
             <ul class="section-list">
               <li class="fragment">
-                Architecture et données auditées, extraction vérifiée ligne à
-                ligne dans le prototype.
+                Audit réalisé : 41 377 ventes conservées au 14 août.
               </li>
               <li class="fragment">
-                Requêtes SQL : 284 243,88&nbsp;€ de chiffre d'affaires le
-                14 août 2024.
+                Avant intégration : 275 186,59&nbsp;€ ; après : 284 243,88&nbsp;€.
               </li>
               <li class="fragment">
-                Logs analysés et croisés : intégration tardive identifiée,
-                base corrigée — 275 186,59&nbsp;€ reconstitués.
+                Écart : +1 379 ventes intégrées tardivement, +9 057,29&nbsp;€.
               </li>
               <li class="fragment">
                 Prochaines étapes : mesures correctives, recommandations
@@ -1311,11 +1313,13 @@ COMMIT;</code></pre>
           </div>
           <aside class="notes">
             Synthèse des trois chantiers : l'audit de l'existant est fait et
-            vérifiable dans le prototype ; les requêtes répondent aux
-            questions d'Hugo ; l'analyse des logs a identifié l'intégration
-            tardive des ventes du 14 août et la correction a été testée sur
-            le prototype. Restent les recommandations, qui compléteront ce
-            support.
+            vérifiable dans le prototype. L'extraction contient 41 377 ventes
+            au 14 août pour 284 243,88 euros. L'analyse des logs a identifié
+            1 379 lignes intégrées tardivement le 15 août : elles complètent
+            des tickets du 14 août, sans doublon, et expliquent le passage de
+            275 186,59 à 284 243,88 euros. Les dates d'achat restent au
+            14 août et aucune vente n'est supprimée. Restent les
+            recommandations, qui compléteront ce support.
           </aside>
         </section>
       </div>

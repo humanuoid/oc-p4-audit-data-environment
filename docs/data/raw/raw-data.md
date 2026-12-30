@@ -34,14 +34,7 @@ Total : 63 769 lignes.
 
 Les dates de l'extraction sont stockées comme numéros de série Excel. Excel compte les jours depuis le 1er janvier 1900, mais considère à tort 1900 comme une année bissextile et insère un faux 29 février 1900. Pour les dates postérieures au 28 février 1900, l'origine de conversion est donc le 1899-12-30.
 
-La conversion SQL utilisée est :
-
-```sql
-SELECT DATE '1899-12-30' + "date"::int AS date_calculee
-FROM raw.calendrier;
-```
-
-Les exemples de conversion cités dans le dictionnaire sont vérifiés dans [raw_verifications.sql](../../../sql/audit/raw_verifications.sql) : `43831` correspond au 2020-01-01 et `45518` au 2024-08-14. Toutes les dates de cette extraction sont postérieures à février 1900.
+La conversion SQL utilisée est définie dans [load_data.sql](../../../sql/olap/load_data.sql) et vérifiée dans [raw_verifications.sql](../../../sql/audit/raw_verifications.sql). Les exemples de conversion cités dans le dictionnaire sont : `43831` correspond au 2020-01-01 et `45518` au 2024-08-14. Toutes les dates de cette extraction sont postérieures à février 1900.
 
 ## Clients
 
@@ -71,6 +64,7 @@ Les exemples de conversion cités dans le dictionnaire sont vérifiés dans [raw
 - Chaque ligne porte un identifiant unique `ID_BDD` et associe un client, un employé, un produit, une date d'achat et un ticket.
 - La table ne contient ni colonne de quantité ni colonne de montant.
 - Une seule date d'achat est présente dans l'extraction : `45518`, soit le 2024-08-14.
+- Le fichier source attribue cette date aux 41 377 ventes. Les logs montrent que 1 379 lignes ont été insérées tardivement le 15 août : elles appartiennent à des tickets déjà présents le 14 août et restent donc datées du 14 août. Voir [l'analyse de l'intégration tardive](../../analysis/late-integration.md).
 
 ## Relations entre les tables
 

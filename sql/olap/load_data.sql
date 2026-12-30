@@ -1,8 +1,9 @@
 -- Chargement du schéma OLAP du prototype local PostgreSQL depuis le schéma raw.
 --
 -- Le script suppose que les cinq tables olap existent et sont vides.
--- La cible make load-olap recrée les tables avant de l'exécuter.
--- Le schéma raw n'est pas modifié.
+-- La cible make load-olap recrée les tables avant de l'exécuter, puis crée
+-- les vues d'analyse de l'intégration tardive dans le schéma audit.
+-- Le schéma raw n'est pas modifié et la date d'achat du ticket est conservée.
 --
 -- Les dates sources sont des numéros de série Excel. Excel compte les jours
 -- depuis le 1er janvier 1900, mais considère à tort 1900 comme une année

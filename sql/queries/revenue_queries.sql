@@ -4,9 +4,9 @@
 -- Schéma : olap
 -- Périmètre : ventes du 14 août 2024
 --
--- L'extraction ne contient qu'une seule date d'achat (2024-08-14) : le filtre
--- sur cette date est explicite et donne les mêmes résultats que l'ensemble
--- des ventes chargées.
+-- L'extraction comporte une seule date d'achat, le 14 août 2024. Les 1 379
+-- lignes insérées tardivement le 15 août appartiennent à des tickets déjà
+-- présents le 14 août : elles restent datées du 14 août.
 --
 -- Le chiffre d'affaires est calculé comme la somme du prix des produits
 -- achetés : olap.sales ne comporte ni quantité ni montant.
@@ -62,3 +62,14 @@ JOIN olap.employees
     ON employees.id = chiffre_affaires_employe.employee_id
 CROSS JOIN chiffre_affaires_total
 ORDER BY chiffre_affaires_employe.chiffre_affaires DESC, employees.pseudonym;
+
+-- 4. Répartition du chiffre d'affaires par date d'achat
+SELECT
+    sales.purchase_date,
+    COUNT(*) AS nombre_ventes,
+    SUM(products.price) AS chiffre_affaires
+FROM olap.sales
+JOIN olap.products
+    ON products.ean = sales.ean
+GROUP BY sales.purchase_date
+ORDER BY sales.purchase_date;

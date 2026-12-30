@@ -5,6 +5,7 @@ Résultats des requêtes SQL de [revenue_queries.sql](../../sql/queries/revenue_
 ## Périmètre
 
 - Les ventes sont filtrées sur le 14 août 2024 (`purchase_date = DATE '2024-08-14'`).
+- Les 1 379 lignes intégrées tardivement le 15 août appartiennent à des tickets déjà présents le 14 août : elles restent datées du 14 août et sont incluses dans les résultats.
 - L'extraction ne contenant qu'une seule date d'achat, ce filtre donne les mêmes résultats que l'ensemble de l'échantillon.
 - Le chiffre d'affaires est la somme du prix des produits achetés, car la table `sales` ne comporte ni quantité ni montant.
 - Les employés sont identifiés par leur pseudonyme (`EMP-001` à `EMP-056`).
@@ -99,4 +100,8 @@ Les 56 employés ont réalisé au moins une vente.
 ## Références
 
 - [Requêtes SQL](../../sql/queries/revenue_queries.sql)
-- [Schéma OLAP](../data/olap/README.md)
+- [Analyse de l'intégration tardive](../analysis/late-integration.md)
+- [Vues avant/après intégration tardive](../../sql/audit/late_integration_views.sql)
+- [Analyse SQL de l'intégration tardive](../../sql/audit/late_integration_analysis.sql)
+- [Analyse des logs](../data/logs/logs-analysis.md)
+- [Schéma OLAP](../data/olap/olap-schema.md)

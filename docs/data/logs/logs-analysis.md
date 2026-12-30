@@ -1,6 +1,6 @@
 # Logs de la base de données
 
-Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mission 2), importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités sont justifiés par [olap_verifications.sql](../../../sql/audit/olap_verifications.sql) et [logs_verifications.sql](../../../sql/audit/logs_verifications.sql).
+Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mission 2), importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités sont justifiés par [olap_verifications.sql](../../../sql/audit/olap_verifications.sql), [logs_verifications.sql](../../../sql/audit/logs_verifications.sql) et [ticket_verifications.sql](../../../sql/audit/ticket_verifications.sql).
 
 ## Source et intégration
 
@@ -10,6 +10,7 @@ Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mi
 - Le contrôle de `raw.logs` vers `olap.logs` ne relève aucun écart : mêmes volumes, aucune ligne absente dans un sens ou dans l'autre.
 - Dates converties depuis les numéros de série Excel avec l'origine `1899-12-30` : `log_date` du 2024-08-14 au 2024-08-15, et `new_value` des champs `purchase_date` et `registration_date` au format texte `AAAA-MM-JJ`.
 - 19 `user_id` distincts et 41 981 `row_id` distincts.
+- Les logs sont conservés tels quels : ils portent la date d'achat du 14 août pour toutes les ventes et la date d'insertion du 15 août pour 1 379 lignes intégrées tardivement.
 
 ## Format des logs
 
@@ -128,26 +129,41 @@ Ce contrôle figure dans `olap_verifications.sql` et n'est pas dupliqué dans `l
 | --- | ---: | --- |
 | `customers.registration_date` | 20 | 20 dates conformes, 0 divergence, 0 client absent |
 | `products.price` | 575 | 439 prix conformes, 136 divergents, 0 produit absent |
-| `sales` (5 champs) | 41 377 ventes | 41 377 ventes complètes et conformes sur les 5 champs |
+| `sales` (5 champs) | 41 377 ventes | 41 377 ventes complètes et conformes aux logs sur les 5 champs |
 | `employees.hash_mdp` | 7 | 7 cibles existantes, 7 hash valides, 7 divergents du snapshot `raw.employe` |
 | `employees` en `DELETE` | 2 | 2 suppressions avec identifiant invalide |
 
 ### Anomalies et points à préserver
 
-- **136 prix divergents** : les 136 valeurs journalisées sont comprises entre 45 292 et 45 639, proches de numéros de série de dates Excel, alors que les prix unitaires de `olap.products` sont courants. Les 136 produits concernés sont distincts. C'est l'anomalie principale du croisement.
+- **136 prix divergents** : les 136 valeurs journalisées sont comprises entre 45 292 et 45 639, proches de numéros de série de dates Excel, alors que les prix unitaires de `olap.products` sont courants. Les 136 produits concernés sont distincts. C'est une anomalie de cohérence entre les logs et le snapshot des produits.
 - **2 suppressions invalides** : les `row_id` des deux `DELETE` font 33 caractères au lieu de 32 et ne correspondent à aucun employé dans `olap.employees`. Les 56 employés sont toujours présents.
 - **7 mises à jour de mot de passe** : elles ne sont pas des anomalies d'intégrité. Les cibles existent dans `olap` et dans `raw` (`EMP-001`, `EMP-002`, `EMP-009`, `EMP-012`, `EMP-032`, `EMP-034`, `EMP-053`), les nouveaux hashs sont valides et diffèrent tous du snapshot `raw.employe`. Le champ n'étant pas porté dans `olap.employees`, ces mises à jour restent en attente d'application dans `raw.employe.hash_mdp`.
-- Aucune anomalie sur `customers` ni sur `sales`.
+- Aucune anomalie sur `customers`.
+- Les 1 379 ventes insérées le 15 août sont complètes et conformes aux logs sur leurs cinq champs. Leur particularité est la date d'insertion, pas une différence de valeur.
+
+### Intégration tardive des ventes du 15 août
+
+- Les logs de ventes du 15 août contiennent 6 895 lignes, soit 1 379 ventes avec cinq champs chacune. Les autres ventes, au nombre de 39 998, sont insérées le 14 août.
+- Les 1 379 lignes tardives appartiennent à 762 couples client-ticket déjà présents le 14 août, répartis sur 700 numéros de ticket et 56 employés. Elles ajoutent de nouveaux produits, sans doublon.
+- La date d'achat fiable est celle du ticket : ces lignes restent donc datées du 14 août. Les logs conservent la trace de l'intégration du lendemain.
+- Les vues d'audit conservent les états avant et après intégration. L'analyse complète figure dans [late-integration.md](../../analysis/late-integration.md).
+- Avant l'intégration, le 14 août compte 39 998 ventes pour 275 186,59 €. Après intégration, il compte 41 377 ventes pour 284 243,88 €. L'écart est de 1 379 ventes et 9 057,29 €.
+- Les logs restent inchangés. Les 41 377 ventes sont conformes aux logs sur leurs cinq champs ; les analyses de tickets sont dans [ticket_verifications.sql](../../../sql/audit/ticket_verifications.sql).
 
 ### Limites
 
 - Les logs ne couvrent pas l'ensemble des tables : l'audit vérifie les événements journalisés, pas l'intégrité complète de la base.
 - `log_date` ne contient pas d'heure ; l'ordre de chargement `id` sert d'arbitrage. L'unicité actuelle des clés rend cet arbitrage sans effet.
 - `raw.employe` est un snapshot antérieur aux mises à jour de mot de passe : la divergence des 7 hashs est attendue et ne constitue pas un écart du modèle `olap`.
+- La date d'achat est portée par la vente et le ticket ; les logs apportent la date d'insertion dans la base.
 
 ## Références
 
-- [Analyse de l'extraction à plat](../raw/README.md)
-- [Schéma relationnel OLAP](../olap/README.md)
+- [Analyse de l'extraction à plat](../raw/raw-data.md)
+- [Schéma relationnel OLAP](../olap/olap-schema.md)
+- [Analyse de l'intégration tardive](../../analysis/late-integration.md)
+- [Vues avant/après intégration tardive](../../../sql/audit/late_integration_views.sql)
+- [Analyse SQL de l'intégration tardive](../../../sql/audit/late_integration_analysis.sql)
+- [Contrôles des tickets](../../../sql/audit/ticket_verifications.sql)
 - [Vérifications SQL de olap](../../../sql/audit/olap_verifications.sql)
 - [Vérifications croisées des logs](../../../sql/audit/logs_verifications.sql)
