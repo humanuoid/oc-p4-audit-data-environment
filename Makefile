@@ -4,7 +4,7 @@ DB_NAME ?= poc_olap
 DB_USER ?= postgres
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up download create-raw import-raw import create-olap load-olap slides slides-vendor slides-pdf
+.PHONY: help env install up download create-raw import-raw import create-olap load-olap delete-late-sales slides slides-vendor slides-pdf
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -34,6 +34,9 @@ create-olap: env up ## Recrée le schéma olap et crée ses tables
 
 load-olap: create-olap ## Recrée le schéma olap et charge ses données depuis raw
 	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/olap/load_data.sql
+
+delete-late-sales: env up ## Supprime les ventes intégrées le 15/08 pour retrouver le CA avant intégration
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/olap/delete_late_sales.sql
 
 slides: ## Sert le support de présentation reveal.js sur http://localhost:4173/
 	@test -f presentation/vendor/reveal/reveal.js && test -f presentation/dist/main.css \
