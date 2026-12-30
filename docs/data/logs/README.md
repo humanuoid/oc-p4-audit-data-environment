@@ -1,6 +1,6 @@
 # Logs de la base de données
 
-Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mission 2), importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités sont justifiés par [olap_verifications.sql](../../../sql/audit/olap_verifications.sql).
+Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mission 2), importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités sont justifiés par [olap_verifications.sql](../../../sql/audit/olap_verifications.sql) et [logs_verifications.sql](../../../sql/audit/logs_verifications.sql).
 
 ## Source et intégration
 
@@ -8,7 +8,7 @@ Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mi
 - `raw.logs` : 207 489 lignes, 7 colonnes texte.
 - `olap.logs` : 207 489 lignes, 8 colonnes.
 - Le contrôle de `raw.logs` vers `olap.logs` ne relève aucun écart : mêmes volumes, aucune ligne absente dans un sens ou dans l'autre.
-- Dates converties depuis les numéros de série Excel avec l'origine `1899-12-30`, du 2024-08-14 au 2024-08-15.
+- Dates converties depuis les numéros de série Excel avec l'origine `1899-12-30` : `log_date` du 2024-08-14 au 2024-08-15, et `new_value` des champs `purchase_date` et `registration_date` au format texte `AAAA-MM-JJ`.
 - 19 `user_id` distincts et 41 981 `row_id` distincts.
 
 ## Format des logs
@@ -22,11 +22,11 @@ Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mi
 | `target_table` | `VARCHAR NOT NULL` | Table concernée |
 | `row_id` | `VARCHAR NOT NULL` | Identifiant de la ligne concernée |
 | `field_name` | `VARCHAR` | Champ modifié, `NULL` pour une suppression |
-| `new_value` | `VARCHAR` | Nouvelle valeur du champ, `NULL` pour une suppression |
+| `new_value` | `VARCHAR` | Nouvelle valeur du champ, `NULL` pour une suppression ; dates en `AAAA-MM-JJ` pour `purchase_date` et `registration_date` |
 
 Une ligne représente un événement : le changement d'un champ pour une ligne cible, ou sa suppression. Une insertion de vente produit ainsi cinq lignes, une par champ (`customer_id`, `employee_id`, `ean`, `purchase_date`, `ticket_number`). Seule la nouvelle valeur est présente dans `new_value` : l'ancienne valeur n'est pas fournie. Pour une suppression, `field_name` et `new_value` sont `NULL`.
 
-Aucune clé étrangère n'est définie sur `olap.logs` : `row_id` pointe vers plusieurs tables et certaines lignes supprimées n'existent plus dans `olap`.
+Aucune clé étrangère n'est définie sur `olap.logs` : `row_id` pointe vers plusieurs tables et les identifiants de suppression ne correspondent pas toujours à une ligne présente dans `olap`.
 
 ### Correspondance `raw.logs` vers `olap.logs`
 
@@ -61,6 +61,8 @@ Les valeurs de `champs` sont alignées sur les noms de colonnes du modèle `olap
 | `prix` | `price` |
 | `date_inscription` | `registration_date` |
 
+Les valeurs de `detail` pour `Date` et `date_inscription` sont converties des numéros de série Excel vers le format texte `AAAA-MM-JJ` dans `new_value`.
+
 `hash_mdp` reste inchangé : la colonne n'existe pas dans `olap.employees`, les données nominatives restant dans `raw.employe`.
 
 ## Contenu
@@ -86,8 +88,66 @@ Les valeurs de `champs` sont alignées sur les noms de colonnes du modèle `olap
 - Le contrôle des utilisateurs ne trouve pas de correspondance dans `olap.employees.id` pour 1 des 19 `user_id` : `08c8b678f8e6f0caz05880ef4ebba10az`. Cet identifiant fait 33 caractères et contient un `z`, et concerne 207 469 lignes. Les 18 autres `user_id` (20 lignes) existent dans `olap.employees`. Le contrôle renvoie `ECHEC`.
 - Les `row_id` des 2 suppressions d'employés font 33 caractères, alors que les `id` de `olap.employees` en font 32.
 
+## Croisement avec les données
+
+Les événements de `olap.logs` sont croisés avec les tables cibles. Les requêtes sont dans [logs_verifications.sql](../../../sql/audit/logs_verifications.sql).
+
+### Méthode
+
+- Périmètre : seuls les événements présents dans les logs sont contrôlés. L'absence de log pour une ligne n'est pas une anomalie, les logs ne couvrant qu'une partie des tables.
+- Pour `INSERT` et `UPDATE`, une variable est identifiée par `(target_table, row_id, field_name)`. Pour `DELETE`, l'événement porte sur la ligne entière `(target_table, row_id)`, avec `field_name` et `new_value` à `NULL`.
+- Chaque clé `(target_table, row_id, field_name)` est unique : 207 489 lignes pour 207 489 clés distinctes. Pour chaque table, la dernière valeur de chaque variable est sélectionnée avec `DISTINCT ON`, puis comparée à la table cible.
+- Les jointures partent des logs en `LEFT JOIN` vers la table cible pour conserver les événements orphelins. Pour les ventes, les cinq champs d'une même vente sont regroupés par `row_id` avant la comparaison à `olap.sales`.
+- Les dates de `new_value` sont déjà au format texte `AAAA-MM-JJ` et sont comparées avec `CAST(new_value AS DATE)`. Les prix restent en texte et sont comparés en `NUMERIC`.
+- `hash_mdp` n'existe pas dans `olap.employees` : les mises à jour correspondantes sont contrôlées dans `raw.employe`.
+
+### Couverture
+
+| Table cible | Lignes dans `olap` | Lignes citées par un log | Part |
+| --- | ---: | ---: | ---: |
+| `customers` | 2 297 | 20 | 0,87 % |
+| `employees` | 56 | 9 | 16,07 % |
+| `products` | 18 040 | 575 | 3,19 % |
+| `sales` | 41 377 | 41 377 | 100,00 % |
+
+Les 9 lignes employés citées comprennent 7 mises à jour de mot de passe et 2 suppressions.
+
+### Utilisateurs
+
+Ce contrôle figure dans `olap_verifications.sql` et n'est pas dupliqué dans `logs_verifications.sql`.
+
+- 19 `user_id` distincts, dont 18 existent dans `olap.employees` et 1 est absent.
+- Le `user_id` absent est `08c8b678f8e6f0caz05880ef4ebba10az` : 33 caractères, format hexadécimal invalide, présent sur 207 469 lignes.
+- Ce `user_id` n'est la cible d'aucun `DELETE` d'employé : il n'a pas été supprimé entre temps.
+- Cet utilisateur est l'auteur des événements, pas leur cible. Les contrôles par table restent donc possibles sur les `row_id`.
+- Les 18 utilisateurs présents sont rapprochés de leur pseudonyme `EMP-xxx`, sans exposer de donnée nominative.
+
+### Résultats par table
+
+| Table / champ | Logs | Résultat |
+| --- | ---: | --- |
+| `customers.registration_date` | 20 | 20 dates conformes, 0 divergence, 0 client absent |
+| `products.price` | 575 | 439 prix conformes, 136 divergents, 0 produit absent |
+| `sales` (5 champs) | 41 377 ventes | 41 377 ventes complètes et conformes sur les 5 champs |
+| `employees.hash_mdp` | 7 | 7 cibles existantes, 7 hash valides, 7 divergents du snapshot `raw.employe` |
+| `employees` en `DELETE` | 2 | 2 suppressions avec identifiant invalide |
+
+### Anomalies et points à préserver
+
+- **136 prix divergents** : les 136 valeurs journalisées sont comprises entre 45 292 et 45 639, proches de numéros de série de dates Excel, alors que les prix unitaires de `olap.products` sont courants. Les 136 produits concernés sont distincts. C'est l'anomalie principale du croisement.
+- **2 suppressions invalides** : les `row_id` des deux `DELETE` font 33 caractères au lieu de 32 et ne correspondent à aucun employé dans `olap.employees`. Les 56 employés sont toujours présents.
+- **7 mises à jour de mot de passe** : elles ne sont pas des anomalies d'intégrité. Les cibles existent dans `olap` et dans `raw` (`EMP-001`, `EMP-002`, `EMP-009`, `EMP-012`, `EMP-032`, `EMP-034`, `EMP-053`), les nouveaux hashs sont valides et diffèrent tous du snapshot `raw.employe`. Le champ n'étant pas porté dans `olap.employees`, ces mises à jour restent en attente d'application dans `raw.employe.hash_mdp`.
+- Aucune anomalie sur `customers` ni sur `sales`.
+
+### Limites
+
+- Les logs ne couvrent pas l'ensemble des tables : l'audit vérifie les événements journalisés, pas l'intégrité complète de la base.
+- `log_date` ne contient pas d'heure ; l'ordre de chargement `id` sert d'arbitrage. L'unicité actuelle des clés rend cet arbitrage sans effet.
+- `raw.employe` est un snapshot antérieur aux mises à jour de mot de passe : la divergence des 7 hashs est attendue et ne constitue pas un écart du modèle `olap`.
+
 ## Références
 
 - [Analyse de l'extraction à plat](../raw/README.md)
-- [Schéma relationnel OLAP](../OLAP/README.md)
+- [Schéma relationnel OLAP](../olap/README.md)
 - [Vérifications SQL de olap](../../../sql/audit/olap_verifications.sql)
+- [Vérifications croisées des logs](../../../sql/audit/logs_verifications.sql)

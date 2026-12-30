@@ -112,8 +112,9 @@ ventes_chargees AS (
 ),
 
 -- Logs : les valeurs texte de raw.logs sont converties et alignées sur le
--- modèle olap comme dans load_data.sql. L'identifiant id est généré au
--- chargement et n'est donc pas comparé.
+-- modèle olap comme dans load_data.sql. Les new_value de purchase_date et
+-- registration_date deviennent des dates lisibles AAAA-MM-JJ. L'identifiant id
+-- est généré au chargement et n'est donc pas comparé.
 logs_attendus AS (
     SELECT
         "id_user" AS user_id,
@@ -136,7 +137,14 @@ logs_attendus AS (
             WHEN 'date_inscription' THEN 'registration_date'
             ELSE "champs"
         END AS field_name,
-        "detail" AS new_value
+        CASE
+            WHEN "champs" IN ('Date', 'date_inscription')
+            THEN TO_CHAR(
+                DATE '1899-12-30' + CAST("detail" AS INTEGER),
+                'YYYY-MM-DD'
+            )
+            ELSE "detail"
+        END AS new_value
     FROM raw.logs
 ),
 logs_charges AS (
@@ -306,15 +314,26 @@ SELECT
 FROM utilisateurs_absents;
 
 -- Contrôle des utilisateurs des logs : détail des user_id absents.
+-- On vérifie aussi si le user_id est la cible d'un DELETE d'employé, pour
+-- distinguer un utilisateur inconnu d'un utilisateur supprimé entre temps.
+WITH employes_supprimes AS (
+    SELECT DISTINCT row_id
+    FROM olap.logs
+    WHERE target_table = 'employees'
+      AND action = 'DELETE'
+)
 SELECT
     l.user_id,
     LENGTH(l.user_id) AS longueur,
-    COUNT(*) AS lignes
+    COUNT(*) AS lignes,
+    (s.row_id IS NOT NULL) AS cible_d_un_delete
 FROM olap.logs AS l
 LEFT JOIN olap.employees AS e
     ON l.user_id = e.id
+LEFT JOIN employes_supprimes AS s
+    ON s.row_id = l.user_id
 WHERE e.id IS NULL
-GROUP BY l.user_id, LENGTH(l.user_id)
+GROUP BY l.user_id, LENGTH(l.user_id), s.row_id
 ORDER BY lignes DESC;
 
 -- Structure et types des colonnes de olap.logs.
