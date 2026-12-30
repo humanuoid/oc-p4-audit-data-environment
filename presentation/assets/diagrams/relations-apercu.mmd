@@ -1,29 +1,29 @@
 %%{init: {"theme":"base","fontFamily":"Lato, sans-serif","themeCSS":".label.name{color:#FFFFFF}.label{color:#212121}","themeVariables":{"mainBkg":"#058DC7","nodeBorder":"#046A8F","rowOdd":"#FFFFFF","rowEven":"#F3F3F3","lineColor":"#999999","tertiaryColor":"#F3F3F3"}}}%%
 erDiagram
-    calendrier ||--o{ clients : "date_inscription"
-    calendrier ||--o{ employe : "date_debut"
-    calendrier ||--o{ vente_detail : "Date achat"
-    clients ||--o{ vente_detail : "CUSTOMER_ID"
-    employe ||--o{ vente_detail : "id_employe"
-    produits ||--o{ vente_detail : "EAN"
+    Calendrier ||--o{ Clients : "date_inscription"
+    Calendrier ||--o{ Employés : "date_debut"
+    Calendrier ||--o{ Ventes : "Date achat"
+    Clients ||--o{ Ventes : "CUSTOMER_ID"
+    Employés ||--o{ Ventes : "id_employe"
+    Produits ||--o{ Ventes : "EAN"
 
-    vente_detail {
+    Ventes {
         char CUSTOMER_ID FK
         char id_employe FK
         varchar EAN FK
         date Date_achat FK
     }
-    clients {
+    Clients {
         char CUSTUMER_ID PK
         date date_inscription FK
     }
-    employe {
+    Employés {
         char id_employe PK
         date date_debut FK
     }
-    produits {
+    Produits {
         varchar EAN PK
     }
-    calendrier {
+    Calendrier {
         date date PK
     }

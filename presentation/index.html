@@ -176,7 +176,7 @@
               <li class="fragment">L'incident et la mission</li>
               <li class="fragment">L'existant : architecture et données</li>
               <li class="fragment">L'enquête : prototype et requêtes SQL</li>
-              <li class="fragment">La suite : analyse des logs</li>
+              <li class="fragment">L'analyse des logs et la correction</li>
               <li class="fragment">Recommandations</li>
               <li class="fragment">Conclusion</li>
             </ul>
@@ -202,8 +202,10 @@
               base de données.
             </p>
             <p>
-              La suite : plonger dans les logs — l'historique de la base —
-              pour comprendre ce qui s'est passé.
+              Puis les logs — l'historique de la base — pour comprendre
+              ce qui s'est passé : on croise les événements avec les
+              données, on trouve l'incident et on corrige la base sur
+              le prototype.
             </p>
             <p>
               Les recommandations : des mesures correctives testées d'abord
@@ -316,55 +318,51 @@
                   <thead>
                     <tr>
                       <th>Feuille</th>
-                      <th>Table <code>raw</code></th>
+                      <th>Table <code>olap</code></th>
                       <th class="num">Lignes</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td>Vente Détail</td>
-                      <td><code>vente_detail</code></td>
+                      <td><code>sales</code></td>
                       <td class="num">41 377</td>
                     </tr>
                     <tr>
                       <td>Produits</td>
-                      <td><code>produits</code></td>
+                      <td><code>products</code></td>
                       <td class="num">18 040</td>
                     </tr>
                     <tr>
                       <td>Clients</td>
-                      <td><code>clients</code></td>
+                      <td><code>customers</code></td>
                       <td class="num">2 297</td>
                     </tr>
                     <tr>
-                      <td>Calendrier</td>
-                      <td><code>calendrier</code></td>
-                      <td class="num">1 999</td>
-                    </tr>
-                    <tr>
                       <td>Employé</td>
-                      <td><code>employe</code></td>
+                      <td><code>employees</code></td>
                       <td class="num">56</td>
                     </tr>
                   </tbody>
                 </table>
                 <p class="scope-note" style="margin-top: 16px; font-size: 17px">
-                  63 769 lignes au total. Détail colonne par colonne :
-                  <code>dictionnaire-donnees.xlsx</code>. Dates en numéros de
-                  série Excel, données nominatives dans <code>Employé</code>.
+                  63 769 lignes au total. La feuille Calendrier (1 999 dates)
+                  devient les colonnes de dates du modèle, pas une table.
+                  Détail colonne par colonne :
+                  <code>dictionnaire-donnees.xlsx</code>. Données nominatives
+                  dans <code>Employé</code>.
                 </p>
               </div>
               <div>
                 <img
                   class="diagram"
-                  src="assets/diagrams/relations-apercu.svg"
-                  alt="Vue simplifiée des relations entre les tables de l'extraction : vente_detail rejoint clients, employe, produits et calendrier par ses clés"
+                  src="assets/diagrams/relations-apercu.svg?v=2"
+                  alt="Vue simplifiée des relations dans l'extraction : les ventes rejoignent clients, employés, produits et calendrier par leurs clés"
                   style="height: 380px; width: auto; margin: 0 auto"
                 />
                 <p class="figure-caption">
-                  Vue simplifiée : tables et clés de jointure —
-                  <code>vente_detail</code> rejoint les quatre autres tables.
-                  Schéma complet et dictionnaire : <code>docs/data/raw/</code>.
+                  Vue simplifiée des relations dans l'extraction : les ventes
+                  relient un client, un employé, un produit et une date.
                 </p>
               </div>
             </div>
@@ -381,10 +379,10 @@
             </p>
             <p>
               Le contenu d'abord. Cinq feuilles, 63 769 lignes au total.
-              Le gros morceau : vente_detail, plus de 41 000 lignes de
-              ventes. Autour, les produits — 18 040 —, les clients —
-              2 297 —, un calendrier de dates, et la feuille Employé —
-              56 personnes.
+              Le gros morceau : la feuille Vente Détail, plus de 41 000
+              lignes de ventes. Autour, les produits — 18 040 —, les
+              clients — 2 297 —, un calendrier de dates, et la feuille
+              Employé — 56 personnes.
             </p>
             <p>
               Trois détails retiennent l'attention, ils sont dans le
@@ -781,42 +779,131 @@ ORDER BY ca_e.chiffre_affaires DESC,
             <h2 class="s-title">Dictionnaire des données et explications</h2>
           </header>
           <div class="s-body">
-            <span class="todo-tag">À compléter — phase 2 : analyse des logs</span>
-            <div class="grid2">
-              <div class="placeholder">
-                <p class="placeholder-title">Dictionnaire des données</p>
-                <p>
-                  Colonnes et signification du fichier <code>Logs.xlsx</code> :
-                  auteur, date, action, table ciblée.
+            <div class="cols">
+              <div class="col-narrow">
+                <table class="table-compact" style="font-size: 16px">
+                  <thead>
+                    <tr>
+                      <th>Colonne <code>olap.logs</code></th>
+                      <th>Rôle</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>user_id</code></td>
+                      <td>utilisateur auteur de l'événement</td>
+                    </tr>
+                    <tr>
+                      <td><code>log_date</code></td>
+                      <td>date de l'événement</td>
+                    </tr>
+                    <tr>
+                      <td><code>action</code></td>
+                      <td><code>INSERT</code>, <code>UPDATE</code> ou <code>DELETE</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>target_table</code>, <code>row_id</code></td>
+                      <td>table et ligne visées</td>
+                    </tr>
+                    <tr>
+                      <td><code>field_name</code></td>
+                      <td>champ modifié — <code>NULL</code> si suppression</td>
+                    </tr>
+                    <tr>
+                      <td><code>new_value</code></td>
+                      <td>nouvelle valeur — <code>NULL</code> si suppression</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="scope-note" style="margin-top: 10px; font-size: 15px">
+                  Une ligne = un événement : le changement d'<em>un</em> champ
+                  pour une ligne cible, ou sa suppression. Une vente insérée
+                  produit 5 lignes ; l'ancienne valeur n'est jamais journalisée.
                 </p>
               </div>
-              <div class="placeholder">
-                <p class="placeholder-title">Nombre de logs</p>
-                <p>
-                  Volume total de logs importés dans le prototype, par période.
-                </p>
-              </div>
-              <div class="placeholder">
-                <p class="placeholder-title">Nombre de logs par action</p>
-                <p>
-                  Répartition par type d'action : création, modification,
-                  suppression, lecture.
-                </p>
-              </div>
-              <div class="placeholder">
-                <p class="placeholder-title">Explication des logs</p>
-                <p>
-                  Quelle table, quelle modification, par qui et quand —
-                  lecture de quelques logs clés.
+              <div>
+                <pre style="font-size: 13px; line-height: 1.38; padding: 10px 18px"><code class="language-sql">SELECT
+    action,
+    target_table,
+    COUNT(*) AS lignes,
+    COUNT(DISTINCT row_id) AS lignes_ciblees,
+    COUNT(DISTINCT field_name) AS champs_distincts,
+    COUNT(*) FILTER (WHERE field_name IS NULL) AS champs_nuls,
+    COUNT(*) FILTER (WHERE new_value IS NULL) AS valeurs_nulles
+FROM olap.logs
+GROUP BY action, target_table
+ORDER BY action, target_table;</code></pre>
+                <table class="table-compact" style="margin-top: 10px; font-size: 15px">
+                  <thead>
+                    <tr>
+                      <th>Action</th>
+                      <th>Détail</th>
+                      <th class="num">Lignes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>INSERT</code></td>
+                      <td>41 377 ventes × 5 champs, 20 clients</td>
+                      <td class="num">206 905</td>
+                    </tr>
+                    <tr>
+                      <td><code>UPDATE</code></td>
+                      <td>575 prix de produits, 7 mots de passe</td>
+                      <td class="num">582</td>
+                    </tr>
+                    <tr>
+                      <td><code>DELETE</code></td>
+                      <td>2 employés</td>
+                      <td class="num">2</td>
+                    </tr>
+                    <tr class="best">
+                      <td>Total</td>
+                      <td>19 utilisateurs, 14–15 août</td>
+                      <td class="num">207 489</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="scope-note" style="margin-top: 8px; font-size: 14px">
+                  100&nbsp;% des ventes du cube sont journalisées, contre
+                  3,19&nbsp;% des produits : l'audit porte sur les événements
+                  des logs.
                 </p>
               </div>
             </div>
           </div>
           <aside class="notes">
-            Slide structurée d'après la trame prévue ; le contenu sera produit
-            par la phase 2 de l'audit : intégration de Logs.xlsx dans le
-            prototype puis requêtes d'analyse (volumes, répartition par
-            action, lectures détaillées).
+            <p>
+              Deuxième question de la mission : que s'est-il passé ? Les
+              logs sont l'historique de la base : chaque modification y
+              est notée, avec son auteur et sa date. On les a chargés
+              dans la base du prototype, au format du modèle olap —
+              colonnes renommées, et dates stockées comme des nombres
+              par Excel, reconverties en vraies dates. Premier
+              contrôle : les 207 489 lignes du fichier sont toutes
+              arrivées dans la base, sans écart.
+            </p>
+            <p>
+              Point clé pour la suite : une ligne de log ne décrit pas
+              une vente entière, mais un seul champ d'une ligne.
+              Insérer une vente = cinq lignes de log, une par champ.
+              D'où le volume : 41 377 ventes × 5 champs, plus 20
+              clients, 582 mises à jour et 2 suppressions. Deux
+              limites à retenir : seule la nouvelle valeur est notée,
+              jamais l'ancienne ; et rien ne relie les logs aux
+              tables — un row_id peut pointer n'importe où.
+            </p>
+            <p>
+              Première question posée aux logs : que contiennent-ils ?
+              La requête complète regroupe par action et par table, et
+              compte aussi les valeurs vides. Ces deux comptages
+              confirment la lecture : seules les suppressions laissent
+              le champ et la valeur vides. La réponse montre que les
+              INSERT dominent très largement : c'est l'activité de la
+              journée. Et les ventes sont la seule table couverte à
+              100 % : on va donc contrôler ce que les logs décrivent,
+              pas toute la base.
+            </p>
           </aside>
         </section>
 
@@ -835,30 +922,150 @@ ORDER BY ca_e.chiffre_affaires DESC,
             </h2>
           </header>
           <div class="s-body">
-            <span class="todo-tag">À compléter — phase 2 : analyse des logs</span>
-            <ul class="bullets" style="margin-top: 10px">
-              <li class="fragment">
-                Anomalies détectées : actions suspectes, ordres inhabituels,
-                créneaux hors horaires.
-              </li>
-              <li class="fragment">
-                Lignes modifiées ou supprimées dans la base prototype, et par
-                qui.
-              </li>
-              <li class="fragment">
-                Rapprochement avec l'extraction : quelles données du cube sont
-                faussées.
-              </li>
-              <li class="fragment">
-                Conséquences pour les utilisateurs : chiffres erronés dans la
-                dataviz.
-              </li>
-            </ul>
+            <div class="cols">
+              <div>
+                <p
+                  style="
+                    font-family: var(--font-title);
+                    font-weight: 700;
+                    font-size: 22px;
+                    margin-bottom: 10px;
+                  "
+                >
+                  Le croisement des logs avec les données
+                </p>
+                <p style="font-size: 17px; margin: 0 0 12px 0">
+                  Dernière valeur de chaque champ — <code>DISTINCT ON</code> —
+                  comparée à la table cible par <code>LEFT JOIN</code> : les
+                  orphelins restent visibles.
+                </p>
+                <table class="table-compact" style="font-size: 15px">
+                  <thead>
+                    <tr>
+                      <th>Contrôle</th>
+                      <th class="num">Journalisé</th>
+                      <th>Constat</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Ventes × 5 champs</td>
+                      <td class="num">41 377</td>
+                      <td>100&nbsp;% conformes — l'erreur n'est pas là</td>
+                    </tr>
+                    <tr>
+                      <td>Prix des produits</td>
+                      <td class="num">575</td>
+                      <td>
+                        136 divergents : 45 292 à 45 639, des dates, pas des
+                        prix
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Employés</td>
+                      <td class="num">9</td>
+                      <td>
+                        2 suppressions invalides, 7 mots de passe mis à
+                        jour
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Auteurs</td>
+                      <td class="num">19</td>
+                      <td>1 user_id inconnu, auteur de 207 469 lignes</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="scope-note" style="margin-top: 10px; font-size: 15px">
+                  Requêtes complètes :
+                  <code>sql/audit/logs_verifications.sql</code> et
+                  <code>sql/audit/olap_verifications.sql</code>.
+                </p>
+              </div>
+              <div>
+                <p
+                  style="
+                    font-family: var(--font-title);
+                    font-weight: 700;
+                    font-size: 22px;
+                    margin-bottom: 8px;
+                  "
+                >
+                  L'incident : une intégration tardive
+                </p>
+                <p style="font-size: 16px; margin: 0 0 10px 0">
+                  1 379 ventes du 14 août : c'est l'action d'insertion qui se
+                  déroule le <strong>15 août</strong> — une intégration
+                  tardive de données.
+                </p>
+                <pre style="font-size: 12px; line-height: 1.28; padding: 10px 16px"><code class="language-sql">BEGIN;
+DELETE FROM olap.sales
+WHERE id IN (
+    SELECT DISTINCT row_id
+    FROM olap.logs
+    WHERE target_table = 'sales'
+      AND action = 'INSERT'
+      AND log_date = DATE '2024-08-15'
+);
+SELECT
+    COUNT(*) AS nombre_ventes,
+    SUM(products.price) AS chiffre_affaires
+FROM olap.sales
+JOIN olap.products
+    ON products.ean = sales.ean
+WHERE sales.purchase_date = DATE '2024-08-14';
+COMMIT;</code></pre>
+                <p style="font-size: 15px; margin: 8px 0 0 0">
+                  <strong>39 998 ventes · 275 186,59&nbsp;€</strong>, contre
+                  41 377 · 284 243,88&nbsp;€ avant.
+                </p>
+              </div>
+            </div>
           </div>
           <aside class="notes">
-            Structure proposée pour la restitution de l'analyse des logs ;
-            les constats précis seront ajoutés une fois Logs.xlsx intégré et
-            analysé.
+            <p>
+              Le principe du croisement : chaque log donne la dernière
+              valeur connue d'un champ. La clé (table, ligne, champ)
+              est unique — 207 489 lignes, 207 489 clés — donc chaque
+              valeur notée peut être comparée à la table. DISTINCT ON
+              garde la dernière valeur, et LEFT JOIN garde aussi les
+              événements qui pointent vers des lignes absentes.
+            </p>
+            <p>
+              Résultat par table : ventes et clients, rien à signaler —
+              les logs confirment l'extraction, champ par champ. Les
+              anomalies sont ailleurs : 136 prix notés entre 45 292 et
+              45 639 — des nombres qui ressemblent à des dates Excel,
+              pas à des prix ; deux suppressions d'employés avec des
+              identifiants invalides — 33 caractères au lieu de 32 —
+              alors que les 56 employés sont toujours là ; sept mots
+              de passe mis à jour — rien d'alarmant, et le prototype
+              ne garde pas les mots de passe ; et un auteur inconnu —
+              33 caractères, avec un « z » — qui a signé 207 469 des
+              207 489 lignes.
+            </p>
+            <p>
+              Mais le vrai problème n'est pas dans les valeurs : il est
+              dans les dates. Toutes les ventes sont conformes, et
+              pourtant pour 1 379 ventes du 14 août, c'est l'action
+              d'insertion qui se déroule le 15 août : les ventes sont
+              bien du 14, mais elles n'entrent dans la base que le
+              lendemain — le scénario d'une intégration tardive de
+              données. Le CA du 14 août a donc changé après coup :
+              c'est notre incident.
+            </p>
+            <p>
+              La correction, c'est le script complet affiché : une
+              transaction — BEGIN et COMMIT encadrent l'opération — le
+              DELETE guidé par les logs, où le IN sélectionne
+              exactement les ventes dont l'insertion est datée du
+              15 août, puis une requête de contrôle : c'est la même
+              que celle du chiffre d'affaires en phase 1. Résultat :
+              39 998 ventes, 275 186,59 € — le chiffre d'affaires
+              d'avant l'intégration tardive, à comparer aux
+              284 243,88 € de la phase 1. Et rien n'est perdu :
+              make load-olap recharge le prototype à l'identique.
+            </p>
           </aside>
         </section>
 
@@ -1082,13 +1289,17 @@ ORDER BY ca_e.chiffre_affaires DESC,
                 14 août 2024.
               </li>
               <li class="fragment">
-                Prochaines étapes : analyse des logs, mesures correctives,
-                recommandations chiffrées.
+                Logs analysés et croisés : intégration tardive identifiée,
+                base corrigée — 275 186,59&nbsp;€ reconstitués.
+              </li>
+              <li class="fragment">
+                Prochaines étapes : mesures correctives, recommandations
+                chiffrées.
               </li>
             </ul>
             <p
               style="
-                margin-top: 32px;
+                margin-top: 14px;
                 font-family: var(--font-title);
                 font-weight: 700;
                 font-size: 30px;
@@ -1101,8 +1312,10 @@ ORDER BY ca_e.chiffre_affaires DESC,
           <aside class="notes">
             Synthèse des trois chantiers : l'audit de l'existant est fait et
             vérifiable dans le prototype ; les requêtes répondent aux
-            questions d'Hugo ; l'analyse des logs et les recommandations
-            viendront compléter ce support.
+            questions d'Hugo ; l'analyse des logs a identifié l'intégration
+            tardive des ventes du 14 août et la correction a été testée sur
+            le prototype. Restent les recommandations, qui compléteront ce
+            support.
           </aside>
         </section>
       </div>
