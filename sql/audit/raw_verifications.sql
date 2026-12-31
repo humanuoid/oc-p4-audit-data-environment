@@ -1,9 +1,9 @@
--- Vérifications SQL du POC OLAP
---
--- Base : poc_olap
--- Schéma : raw
--- Requêtes en lecture seule qui justifient les chiffres et observations du
--- README des données et du classeur dictionnaire-donnees.xlsx.
+-- Vérifications SQL de l'extraction brute.
+-- Base : poc_olap, schéma raw.
+-- Requêtes en lecture seule qui justifient les chiffres de
+-- docs/data/raw/raw-data.md et du classeur dictionnaire-donnees.xlsx.
+-- Les chiffres propres aux logs sont justifiés par olap_verifications.sql
+-- et logs_verifications.sql.
 
 -- ============================================================
 -- 1. STRUCTURE ET VOLUMÉTRIE
@@ -27,7 +27,7 @@ FROM information_schema.columns
 WHERE table_schema = 'raw'
 ORDER BY table_name, ordinal_position;
 
--- Nombre de lignes par table et total
+-- Nombre de lignes par table de l'extraction (hors logs) et total
 WITH volumes AS (
     SELECT 'vente_detail' AS table_name, COUNT(*) AS lignes
     FROM raw.vente_detail
@@ -55,12 +55,12 @@ ORDER BY table_name;
 -- 2. CALENDRIER
 -- ============================================================
 
--- Conversion des dates Excel : Excel compte les jours depuis le 1900-01-01,
--- mais considère à tort 1900 comme une année bissextile et insère un faux
--- 29 février 1900. Pour les dates postérieures au 28 février 1900, l'origine
--- de conversion est donc le 1899-12-30.
+-- Explication : Excel compte les jours depuis le 1900-01-01, mais considère
+-- à tort 1900 comme une année bissextile et insère un faux 29 février 1900.
+-- Pour les dates postérieures au 28 février 1900, l'origine de conversion
+-- est donc le 1899-12-30.
 
--- Étendue, continuité et unicité des dates
+-- Étendue, continuité et unicité des dates du calendrier
 SELECT
     COUNT(*) AS lignes,
     COUNT(DISTINCT "date") AS dates_distinctes,
@@ -189,10 +189,10 @@ SELECT
 FROM raw.produits;
 
 -- ============================================================
--- 6. VENTE DÉTAIL
+-- 6. VENTE DÉTAIL : VOLUMES ET IDENTIFIANTS
 -- ============================================================
 
--- Volumes, identifiants et longueurs
+-- Volumes, identifiants et longueurs de l'extraction brute
 SELECT
     COUNT(*) AS lignes,
     COUNT(DISTINCT "ID_BDD") AS ids_distincts,
@@ -206,12 +206,18 @@ SELECT
     MAX(LENGTH("EAN")) AS ean_longueur_max
 FROM raw.vente_detail;
 
--- Numéros de ticket, tickets et dates d'achat
--- Un même numéro de ticket peut concerner plusieurs clients : le numéro seul
--- ne suffit pas à identifier un ticket.
+-- ============================================================
+-- 7. VENTES : TICKETS ET DATES
+-- ============================================================
+
+-- Explication : un même numéro de ticket est associé à plusieurs clients.
+-- Le numéro seul ne suffit pas à identifier un ticket ; le couple
+-- (CUSTOMER_ID, ID ticket) est retenu comme clé de travail pour l'audit.
+
+-- Numéros de ticket, couples client-ticket et dates d'achat
 SELECT
     COUNT(DISTINCT "ID ticket") AS numeros_ticket_distincts,
-    COUNT(DISTINCT ("CUSTOMER_ID", "ID ticket")) AS tickets_distincts,
+    COUNT(DISTINCT ("CUSTOMER_ID", "ID ticket")) AS couples_client_ticket_distincts,
     MIN(LENGTH("ID ticket")) AS ticket_longueur_min,
     MAX(LENGTH("ID ticket")) AS ticket_longueur_max,
     COUNT(*) FILTER (WHERE "ID ticket" ~ '^t_[0-9]+$') AS tickets_format_t,
@@ -220,8 +226,32 @@ SELECT
     MAX(DATE '1899-12-30' + "Date achat"::int) AS date_max
 FROM raw.vente_detail;
 
+-- Numéros de ticket associés à plusieurs clients dans l'extraction brute
+WITH tickets AS (
+    SELECT
+        "ID ticket" AS ticket_number,
+        COUNT(DISTINCT "CUSTOMER_ID") AS clients,
+        COUNT(DISTINCT "id_employe") AS employes,
+        COUNT(*) AS lignes
+    FROM raw.vente_detail
+    GROUP BY "ID ticket"
+)
+SELECT
+    COUNT(*) AS numeros_ticket_distincts,
+    COUNT(*) FILTER (WHERE clients > 1) AS numeros_plusieurs_clients,
+    MAX(clients) AS maximum_clients_par_numero,
+    COUNT(*) FILTER (WHERE clients > 1 AND employes > 1)
+        AS numeros_partages_plusieurs_employes,
+    COALESCE(SUM(lignes) FILTER (WHERE clients > 1), 0)
+        AS lignes_sur_numero_partage,
+    (
+        SELECT COUNT(DISTINCT ("CUSTOMER_ID", "ID ticket"))
+        FROM raw.vente_detail
+    ) AS couples_client_ticket_distincts
+FROM tickets;
+
 -- ============================================================
--- 7. RELATIONS ENTRE LES TABLES
+-- 8. RELATIONS ENTRE LES TABLES
 -- ============================================================
 
 -- Nombre de valeurs absentes dans les tables référencées

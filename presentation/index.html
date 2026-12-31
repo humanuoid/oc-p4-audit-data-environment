@@ -205,7 +205,7 @@
               Puis les logs — l'historique de la base — pour comprendre
               ce qui s'est passé : on croise les événements avec les
               données, on identifie les insertions du 15 août et on
-              montre qu'elles complètent des tickets du 14 août.
+              montre qu'elles complètent des couples client-ticket du 14 août.
             </p>
             <p>
               Les recommandations : des mesures correctives testées d'abord
@@ -350,9 +350,11 @@
                 <p class="scope-note" style="margin-top: 16px; font-size: 17px">
                   63 769 lignes au total. La feuille Calendrier (1 999 dates)
                   devient les colonnes de dates du modèle, pas une table.
-                  Détail colonne par colonne :
-                  <code>dictionnaire-donnees.xlsx</code>. Données nominatives
-                  dans <code>Employé</code>.
+                  Détail : <code>dictionnaire-donnees.xlsx</code>, données
+                  nominatives dans <code>Employé</code>. À qualifier dès la
+                  phase 1 : 419 numéros de ticket associés à plusieurs clients
+                  (maximum 4) et 16 groupes client-ticket-produit répétés
+                  (32 lignes).
                 </p>
               </div>
               <div>
@@ -387,29 +389,52 @@
               Employé — 56 personnes.
             </p>
             <p>
-              Trois détails retiennent l'attention, ils sont dans le
-              dictionnaire. Les dates, d'abord : dans l'extraction, elles
-              se présentent sous forme de nombres — 45 518 correspond au
-              14 août 2024. Ce n'est pas une anomalie : c'est la
-              représentation interne d'Excel, qui compte les jours
-              écoulés depuis le 1er janvier 1900 ; ce format est celui
-              de l'extraction à plat, pas de la base. Le prototype les
-              a reconverties en vraies dates — en contournant au passage
-              un piège d'Excel, un 29 février 1900 qui n'a jamais existé.
-              Le client, ensuite, s'écrit CUSTUMER_ID — avec un U. Là,
-              c'est une vraie coquille, d'origine celle-là, et on l'a
-              conservée volontairement pour rester fidèle à la source.
-              Enfin, la feuille Employé contient des données
+              Quatre points retiennent l'attention, ils sont dans le
+              dictionnaire et les contrôles. Les dates, d'abord : dans
+              l'extraction, elles se présentent sous forme de nombres —
+              45 518 correspond au 14 août 2024. Ce n'est pas une anomalie :
+              c'est la représentation interne d'Excel, qui compte les jours
+              écoulés depuis le 1er janvier 1900 ; ce format est celui de
+              l'extraction à plat, pas de la base. Le prototype les a
+              reconverties en vraies dates — en contournant au passage un
+              piège d'Excel, un 29 février 1900 qui n'a jamais existé.
+              Le client, ensuite, s'écrit CUSTUMER_ID — avec un U. C'est une
+              coquille d'origine, conservée volontairement pour rester fidèle
+              à la source. La feuille Employé contient aussi des données
               personnelles : noms, prénoms, adresses mail, et même des
-              empreintes de mots de passe — c'est pour cela que le
-              prototype les pseudonymise.
+              empreintes de mots de passe — c'est pour cela que le prototype
+              les pseudonymise.
+            </p>
+            <p>
+              Deux constats sur le ticket émergent dès cette extraction. D'une
+              part, 1 808 numéros distincts correspondent à 2 297 couples
+              client-numéro : 419 numéros sont associés à plusieurs clients,
+              avec un maximum de 4 clients par numéro, et 413 de ces numéros
+              concernent aussi plusieurs employés. D'autre part, 16 groupes
+              client-ticket-produit portent 32 lignes distinctes, avec le même
+              employé et la même date. Sans table ticket ni colonne quantité,
+              deux hypothèses restent ouvertes : le numéro de ticket doit-il
+              être unique globalement ou peut-il être réutilisé entre
+              clients ? Ces lignes répétées sont-elles plusieurs unités du
+              même produit ou des doublons ? L'audit retient le couple
+              client-ticket comme clé de travail et signale ces constats
+              comme à qualifier.
             </p>
             <p>
               Le schéma, maintenant : la table des ventes est au cœur du
               dispositif — chaque vente relie un client, un employé, un
-              produit et une date. Et toutes les clés correspondent :
-              chaque vente pointe vers des lignes qui existent
-              réellement. Sur ce point, les données sont saines.
+              produit et une date. Toutes les clés correspondent : chaque
+              vente pointe vers des lignes qui existent réellement. En
+              revanche, aucune table ticket n'est fournie dans l'extraction,
+              et sales ne porte ni quantité ni montant.
+            </p>
+            <p>
+              Une nuance sur les tickets : le numéro de ticket n'est pas
+              unique entre clients — 419 des 1 808 numéros sont partagés,
+              jusqu'à 4 clients pour un même numéro. C'est le couple
+              client + numéro de ticket qui identifie un ticket ; c'est
+              pourquoi tous les contrôles d'audit portent sur ce couple,
+              jamais sur le numéro seul.
             </p>
             <p>
               Il reste à faire parler ces données — c'est le rôle du
@@ -464,7 +489,8 @@
                 />
                 <p class="figure-caption">
                   41 377 ventes, 18 040 produits, 2 297 clients, 56 employés.
-                  Vue simplifiée — schéma complet :
+                  Vue simplifiée du modèle de vente ; <code>olap.logs</code>
+                  est conservé séparément. Schéma complet :
                   <code>docs/data/olap/</code>.
                 </p>
               </div>
@@ -576,8 +602,8 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
               un total de 284 243,88 euros. Ce chiffre n'est pas sorti d'une
               calculatrice : c'est la base qui l'a calculé, ligne par ligne.
               L'analyse des logs montrera que 1 379 lignes ont été intégrées
-              tardivement le 15 août, mais qu'elles complètent des tickets
-              du 14 août : leur montant de 9 057,29 euros reste donc dans le
+              tardivement le 15 août, mais qu'elles complètent des couples
+              client-ticket du 14 août : leur montant de 9 057,29 euros reste donc dans le
               chiffre du 14 août. Avant cette intégration, le 14 août était
               à 275 186,59 euros.
             </p>
@@ -667,8 +693,8 @@ LIMIT 10;</code></pre>
               14 août, dans l'état initial de l'extraction. Voici le
               classement : CUST-JNSOZSFORR88 en tête avec 846,86 euros, et
               une chute rapide ensuite : le dixième est déjà passé sous les
-              465 euros. Les lignes intégrées tardivement appartiennent à des
-              tickets du 14 août : elles sont déjà incluses dans ce
+              465 euros. Les lignes intégrées tardivement complètent des couples
+              client-ticket du 14 août : elles sont déjà incluses dans ce
               classement.
             </p>
             <p>
@@ -700,7 +726,7 @@ LIMIT 10;</code></pre>
           <header class="s-header">
             <p class="kicker">Résultat des requêtes SQL</p>
             <h2 class="s-title">
-              Le chiffre d'affaires encaissé par employé
+              Le chiffre d'affaires estimé par employé : top 10
             </h2>
           </header>
           <div class="s-body">
@@ -711,7 +737,7 @@ LIMIT 10;</code></pre>
                     <tr>
                       <th>Rang</th>
                       <th>Employé</th>
-                      <th class="num">CA encaissé</th>
+                      <th class="num">CA estimé</th>
                       <th class="num">Part</th>
                     </tr>
                   </thead>
@@ -751,14 +777,15 @@ ORDER BY ca_e.chiffre_affaires DESC,
           <aside class="notes">
             <p>
               Troisième question d'Hugo : la part du chiffre d'affaires
-              encaissée par chaque employé, dans l'état initial de
-              l'extraction. Les 56 employés ont tous vendu ce 14 août : la
-              répartition est homogène, du simple à presque le triple entre
-              le plus petit chiffre, 2 726 euros, et le plus grand,
-              7 818 euros. Chacun pèse entre 1 % et 2,75 % de la recette du
-              jour. Personne ne domine, personne ne manque à l'appel. Les
-              lignes intégrées tardivement concernent des tickets du 14 août :
-              elles sont incluses dans ces parts.
+              estimé, par employé, dans l'état initial de l'extraction. Les
+              56 employés ont tous vendu ce 14 août : la répartition est
+              homogène, du simple à presque le triple entre le plus petit
+              chiffre, 2 726 euros, et le plus grand, 7 818 euros. Chacun pèse
+              entre 1 % et 2,75 % de la recette estimée du jour. Personne ne
+              domine, personne ne manque à l'appel. Le tableau montre les dix
+              premiers ; le détail des 56 est dans le rapport. Les lignes
+              intégrées tardivement complètent des couples client-ticket du
+              14 août : elles sont incluses dans ces parts.
             </p>
             <p>
               La requête procède en deux temps, comme le suggère l'extrait
@@ -772,8 +799,8 @@ ORDER BY ca_e.chiffre_affaires DESC,
               chaque vente est valorisée au prix de la table produits, au
               moment de l'extraction. Pour refléter ce que chaque employé
               a réellement encaissé, il faudrait le prix au moment de la
-              vente — figé dans la transaction. Ce constat suivra son
-              chemin dans la suite de l'audit.
+              vente — figé dans la transaction. C'est une hypothèse de
+              travail à confirmer avec le métier.
             </p>
           </aside>
         </section>
@@ -831,6 +858,8 @@ ORDER BY ca_e.chiffre_affaires DESC,
                   Une ligne = un événement : le changement d'<em>un</em> champ
                   pour une ligne cible, ou sa suppression. Une vente insérée
                   produit 5 lignes ; l'ancienne valeur n'est jamais journalisée.
+                  <code>id</code> est un identifiant technique généré, absent
+                  du fichier source.
                 </p>
               </div>
               <div>
@@ -966,11 +995,16 @@ ORDER BY action, target_table;</code></pre>
                       <td>41 377 ventes conformes aux logs sur 5 champs</td>
                     </tr>
                     <tr>
+                      <td>Tickets et produits</td>
+                      <td class="num">41 377</td>
+                      <td>419 numéros associés à plusieurs clients ; 16 groupes client-ticket-produit répétés (32 lignes), à qualifier, avant et après</td>
+                    </tr>
+                    <tr>
                       <td>Prix des produits</td>
                       <td class="num">575</td>
                       <td>
-                        136 divergents : 45 292 à 45 639, des dates, pas des
-                        prix
+                        136 divergents : 45 292 à 45 639, proches de dates
+                        Excel
                       </td>
                     </tr>
                     <tr>
@@ -988,10 +1022,9 @@ ORDER BY action, target_table;</code></pre>
                     </tr>
                   </tbody>
                 </table>
-                <p class="scope-note" style="margin-top: 10px; font-size: 15px">
-                  Requêtes complètes :
-                  <code>sql/audit/logs_verifications.sql</code> et
-                  <code>sql/audit/ticket_verifications.sql</code>.
+                <p class="scope-note" style="margin-top: 8px; font-size: 14px">
+                  Requêtes : <code>logs_verifications.sql</code>,
+                  <code>ticket_verifications.sql</code>.
                 </p>
               </div>
               <div>
@@ -1003,13 +1036,13 @@ ORDER BY action, target_table;</code></pre>
                     margin-bottom: 8px;
                   "
                 >
-                  Le problème : une intégration tardive
+                  L'écart observé : une intégration tardive
                 </p>
                 <p style="font-size: 16px; margin: 0 0 10px 0">
                   1 379 lignes sont insérées le <strong>15 août</strong> avec
-                  la date d'achat du 14 août. Elles complètent des tickets
-                  déjà présents le 14 août : ce sont des ventes du 14 août
-                  intégrées en retard.
+                  la date d'achat du 14 août. Elles complètent des couples
+                  client-ticket déjà présents le 14 août. Hypothèse : des
+                  ventes du 14 août intégrées en retard.
                 </p>
                 <pre style="font-size: 12px; line-height: 1.28; padding: 10px 16px"><code class="language-sql">SELECT
     COUNT(*) AS lignes_tardives,
@@ -1038,28 +1071,31 @@ FROM audit.late_integration_sales;</code></pre>
             </p>
             <p>
               Résultat par table : clients, rien à signaler ; ventes,
-              41 377 ventes conformes aux logs sur les cinq champs. Les
-              1 379 lignes insérées le 15 août portent la même date d'achat
-              que les autres, le 14 août. Les autres anomalies sont ailleurs :
-              136 prix notés entre 45 292 et 45 639, des nombres qui
-              ressemblent à des dates Excel, pas à des prix ; deux
-              suppressions d'employés avec des identifiants invalides de
-              33 caractères au lieu de 32, alors que les 56 employés sont
-              toujours là ; sept mots de passe mis à jour, sans alerte, et le
-              prototype ne garde pas les mots de passe ; et un auteur inconnu
-              de 33 caractères, avec un « z », qui a signé 207 469 des
+              41 377 ventes conformes aux logs sur les cinq champs. Les logs
+              reproduisent aussi deux constats à qualifier : 419 numéros de
+              ticket associés à plusieurs clients (maximum 4) et 16 groupes
+              client-ticket-produit répétés, soit 32 lignes. Pour les prix,
+              136 valeurs journalisées entre 45 292 et 45 639 ressemblent à
+              des dates Excel, sans que l'on sache encore laquelle des deux
+              tables fait référence. Deux suppressions d'employés visent des
+              identifiants invalides de 33 caractères, alors que les 56
+              employés sont toujours présents. Sept mots de passe ont été mis
+              à jour ; le prototype ne garde pas les mots de passe. Enfin, un
+              auteur inconnu de 33 caractères, avec un « z », signe 207 469 des
               207 489 lignes.
             </p>
             <p>
-              Mais le vrai problème est le moment d'intégration. Les 1 379
-              lignes insérées le 15 août portent la date d'achat du 14 août.
-              Le contrôle des tickets montre qu'elles complètent 762 couples
-              client-ticket déjà présents le 14 août, avec le même employé,
-              et qu'elles n'ont aucun doublon : ce sont des ventes du 14 août
-              intégrées tardivement. Avant leur intégration, le chiffre
-              d'affaires du 14 août était de 275 186,59 euros ; après, il est
-              de 284 243,88 euros. La variation constatée dans Power BI
-              s'explique ainsi, sans erreur de date.
+              L'écart de chiffre d'affaires observé dans Power BI s'explique
+              par un décalage d'intégration : les 1 379 lignes insérées le
+              15 août portent la date d'achat du 14 août. Le contrôle des
+              tickets montre qu'elles complètent 762 couples client-ticket déjà
+              présents le 14 août, avec le même employé, et qu'elles n'ajoutent
+              aucun produit déjà présent dans le ticket. L'hypothèse de ventes
+              du 14 août intégrées tardivement est cohérente, à confirmer avec
+              l'exploitation. Les 419 numéros partagés et les 16 groupes
+              répétés existent avant et après : ce sont des constats distincts.
+              Avant l'intégration, le chiffre d'affaires estimé du 14 août était
+              de 275 186,59 euros ; après, il est de 284 243,88 euros.
             </p>
             <p>
               Aucune vente n'est supprimée ni redatée. Les logs restent
@@ -1109,8 +1145,8 @@ FROM audit.late_integration_sales;</code></pre>
                   </li>
                   <li>
                     Déjà en place dans <code>olap</code> : clés primaires,
-                    clés étrangères, colonnes <code>NOT NULL</code>,
-                    pseudonymisation des employés.
+                    clés étrangères, colonnes du modèle de vente
+                    <code>NOT NULL</code>, pseudonymisation des employés.
                   </li>
                   <li>
                     À tester : triggers, procédures stockées et contraintes sur
@@ -1121,9 +1157,10 @@ FROM audit.late_integration_sales;</code></pre>
             </div>
           </div>
           <aside class="notes">
-            La colonne Actions sera finalisée après l'analyse des logs ; la
-            colonne Prototype montre déjà la démarche : prouver chaque mesure
-            sur le POC avant de la recommander à l'entreprise.
+            La colonne Actions sera finalisée en phase 3 à partir des constats
+            d'audit et des questions à trancher avec le métier ; la colonne
+            Prototype montre déjà la démarche : prouver chaque mesure sur le
+            POC avant de la recommander à l'entreprise.
           </aside>
         </section>
 
@@ -1161,14 +1198,14 @@ FROM audit.late_integration_sales;</code></pre>
               </div>
             </div>
             <p class="scope-note" style="margin-top: 20px">
-              Points à ajuster une fois les mesures correctives arrêtées à
-              l'issue de l'analyse des logs.
+              Points à ajuster en phase 3, à partir des constats d'audit et des
+              questions à trancher avec le métier.
             </p>
           </div>
           <aside class="notes">
             La trame prévoit deux colonnes avantages / inconvénients. Les
-            arguments seront figés après l'analyse des logs et le choix des
-            mesures correctives.
+            arguments seront figés en phase 3, une fois les constats qualifiés
+            et les mesures correctives choisies.
           </aside>
         </section>
 
@@ -1258,9 +1295,9 @@ FROM audit.late_integration_sales;</code></pre>
             </div>
           </div>
           <aside class="notes">
-            Trame de planning indicative ; les durées, les
-            priorités et le chiffrage seront précisés à l'issue de l'analyse
-            des logs.
+            Trame de planning indicative ; les durées, les priorités et le
+            chiffrage seront précisés en phase 3, à partir des constats
+            d'audit et des questions à trancher avec le métier.
           </aside>
         </section>
 
@@ -1295,8 +1332,13 @@ FROM audit.late_integration_sales;</code></pre>
                 Écart : +1 379 ventes intégrées tardivement, +9 057,29&nbsp;€.
               </li>
               <li class="fragment">
-                Prochaines étapes : mesures correctives, recommandations
-                chiffrées.
+                À qualifier : 419 numéros de ticket associés à plusieurs
+                clients, 16 groupes client-ticket-produit répétés, 136 prix
+                divergents dans les logs.
+              </li>
+              <li class="fragment">
+                Prochaines étapes : questions métier, mesures correctives et
+                recommandations chiffrées.
               </li>
             </ul>
             <p
@@ -1314,12 +1356,17 @@ FROM audit.late_integration_sales;</code></pre>
           <aside class="notes">
             Synthèse des trois chantiers : l'audit de l'existant est fait et
             vérifiable dans le prototype. L'extraction contient 41 377 ventes
-            au 14 août pour 284 243,88 euros. L'analyse des logs a identifié
-            1 379 lignes intégrées tardivement le 15 août : elles complètent
-            des tickets du 14 août, sans doublon, et expliquent le passage de
-            275 186,59 à 284 243,88 euros. Les dates d'achat restent au
-            14 août et aucune vente n'est supprimée. Restent les
-            recommandations, qui compléteront ce support.
+            au 14 août pour un chiffre d'affaires estimé de 284 243,88 euros.
+            L'analyse des logs a identifié 1 379 lignes insérées tardivement le
+            15 août : elles complètent des couples client-ticket du 14 août et
+            expliquent le passage de 275 186,59 à 284 243,88 euros. Les dates
+            d'achat restent au 14 août et aucune vente n'est supprimée. Deux
+            constats restent à qualifier avec le métier : 419 numéros de ticket
+            associés à plusieurs clients et 16 groupes client-ticket-produit
+            répétés, présents avant et après l'intégration. Les logs montrent
+            aussi 136 prix divergents, 2 suppressions d'employés avec
+            identifiant invalide et 1 auteur inconnu. Restent les
+            recommandations, qui compléteront ce support en phase 3.
           </aside>
         </section>
       </div>

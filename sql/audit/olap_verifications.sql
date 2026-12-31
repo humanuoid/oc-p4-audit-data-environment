@@ -33,6 +33,7 @@
 -- renvoie une synthèse avec un résultat OK ou ECHEC, puis le détail des
 -- user_id absents.
 
+-- 1. Comparaison ligne à ligne des tables raw et olap
 WITH
 -- Les dates de raw sont des numéros de série Excel. Comme dans load_data.sql,
 -- on ajoute ce numéro à la date d'origine 1899-12-30 (Excel insère à tort un
@@ -90,6 +91,7 @@ produits_charges AS (
 ),
 
 -- Ventes : lignes attendues dans olap.sales à partir de raw.vente_detail.
+-- Le ticket_number est comparé tel quel, partage entre clients compris.
 ventes_attendues AS (
     SELECT
         "ID_BDD" AS id,
@@ -289,9 +291,11 @@ SELECT
 FROM controles
 ORDER BY table_raw;
 
--- Contrôle des utilisateurs des logs : synthèse.
--- user_id n'a pas de clé étrangère vers olap.employees. On vérifie que chaque
--- user_id présent dans olap.logs correspond à un employé existant.
+-- Explication : user_id n'a pas de clé étrangère vers olap.employees. Ce
+-- contrôle synthétise les user_id présents dans olap.logs sans employé
+-- correspondant.
+
+-- 2. Synthèse des utilisateurs des logs absents de olap.employees
 WITH utilisateurs_absents AS (
     SELECT
         l.user_id,
@@ -313,9 +317,11 @@ SELECT
     END AS controle
 FROM utilisateurs_absents;
 
--- Contrôle des utilisateurs des logs : détail des user_id absents.
--- On vérifie aussi si le user_id est la cible d'un DELETE d'employé, pour
--- distinguer un utilisateur inconnu d'un utilisateur supprimé entre temps.
+-- Explication : ce détail vérifie aussi si le user_id est la cible d'un
+-- DELETE d'employé, pour distinguer un utilisateur inconnu d'un utilisateur
+-- supprimé entre temps.
+
+-- 3. Détail des utilisateurs des logs absents de olap.employees
 WITH employes_supprimes AS (
     SELECT DISTINCT row_id
     FROM olap.logs
@@ -336,7 +342,7 @@ WHERE e.id IS NULL
 GROUP BY l.user_id, LENGTH(l.user_id), s.row_id
 ORDER BY lignes DESC;
 
--- Structure et types des colonnes de olap.logs.
+-- 4. Structure et types des colonnes de olap.logs
 SELECT
     column_name,
     data_type,
@@ -346,7 +352,7 @@ WHERE table_schema = 'olap'
   AND table_name = 'logs'
 ORDER BY ordinal_position;
 
--- Contenu des logs : volumétrie, utilisateurs, lignes cibles et dates.
+-- 5. Volumétrie, utilisateurs, lignes ciblées et dates des logs
 SELECT
     COUNT(*) AS lignes,
     COUNT(DISTINCT user_id) AS utilisateurs_distincts,
@@ -355,7 +361,7 @@ SELECT
     MAX(log_date) AS date_max
 FROM olap.logs;
 
--- Contenu des logs : liste des actions possibles et volume par action.
+-- 6. Répartition des logs par action
 SELECT
     action,
     COUNT(*) AS lignes
@@ -363,7 +369,7 @@ FROM olap.logs
 GROUP BY action
 ORDER BY action;
 
--- Contenu des logs : répartition par action, table cible et champ.
+-- 7. Répartition des logs par action, table cible et champ
 SELECT
     action,
     target_table,

@@ -1,8 +1,9 @@
 -- Vues SQL avant/après l'intégration tardive des ventes du 15 août 2024.
 --
--- La date d'achat fiable est celle du ticket : les 1 379 lignes insérées le
--- 15 août appartiennent à des tickets déjà présents le 14 août. Elles restent
--- donc datées du 14 août.
+-- L'audit retient la date d'achat portée par le couple client-ticket : les
+-- 1 379 lignes insérées le 15 août complètent des couples déjà présents le
+-- 14 août. Cette règle est une hypothèse cohérente, à confirmer. Elles
+-- restent donc datées du 14 août dans les vues.
 --
 -- Les vues rendent les deux états interrogeables :
 --   - avant intégration : 39 998 ventes, 275 186,59 € ;

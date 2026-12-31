@@ -35,6 +35,7 @@ CREATE TABLE olap.products (
 );
 
 -- Ventes : les trois clés étrangères sont créées après les tables référencées.
+-- ticket_number est associé à plusieurs clients : constat conservé sans correction.
 CREATE TABLE olap.sales (
     id VARCHAR(35) NOT NULL,
     customer_id CHAR(17) NOT NULL,

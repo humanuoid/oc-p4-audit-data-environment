@@ -48,6 +48,9 @@ SELECT
 FROM raw.produits;
 
 -- Ventes : les dimensions sont déjà chargées pour satisfaire les clés étrangères.
+-- Le ticket_number est repris tel quel : le fait qu'un même numéro soit
+-- associé à plusieurs clients est conservé dans olap.sales sans conclusion
+-- sur sa qualification métier.
 INSERT INTO olap.sales (
     id,
     customer_id,

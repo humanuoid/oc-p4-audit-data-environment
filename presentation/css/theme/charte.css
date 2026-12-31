@@ -620,6 +620,13 @@ html.reveal-print .reveal .slides section {
   height: 720px;
 }
 
+/* Le dernier conteneur de page peut être agrandi par Reveal en impression
+ * et produire une page blanche supplémentaire. On borne la hauteur. */
+html.print-pdf .pdf-page {
+  height: 720px !important;
+  overflow: hidden;
+}
+
 html.print-pdf .reveal .slide-deco {
   display: block;
 }

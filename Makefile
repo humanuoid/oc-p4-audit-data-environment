@@ -4,7 +4,7 @@ DB_NAME ?= poc_olap
 DB_USER ?= postgres
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up download create-raw import-raw import create-olap load-olap create-late-integration-views analyze-late-integration slides slides-vendor slides-pdf
+.PHONY: help env install up download create-raw import-raw import create-olap load-olap create-late-integration-views analyze-late-integration audit-sql slides slides-vendor slides-pdf docs docs-build
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -41,6 +41,14 @@ create-late-integration-views: env up ## Crée les vues SQL avant/après de l'in
 
 analyze-late-integration: create-late-integration-views ## Rejoue l'analyse SQL avant/après de l'intégration tardive
 	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/audit/late_integration_analysis.sql
+
+audit-sql: env up ## Rejoue les contrôles SQL en lecture seule sur une base chargée
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/audit/raw_verifications.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/audit/olap_verifications.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/audit/ticket_verifications.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/audit/logs_verifications.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/audit/late_integration_analysis.sql
+	docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1 < sql/queries/revenue_queries.sql
 
 slides: ## Sert le support de présentation reveal.js sur http://localhost:4173/
 	@test -f presentation/vendor/reveal/reveal.js && test -f presentation/dist/main.css \
