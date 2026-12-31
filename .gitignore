@@ -22,3 +22,8 @@ deliverables/
 # Fichiers générés du deck (copie reveal.js, build esbuild des polices)
 presentation/vendor/
 presentation/dist/
+
+# Wiki de documentation : pages générées et site statique
+docs/journal.md
+docs/sql/
+site/

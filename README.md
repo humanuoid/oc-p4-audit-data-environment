@@ -20,7 +20,7 @@ Le pipeline sépare la structure et les données :
 - `sql/olap/create_tables.sql` et `sql/olap/load_data.sql` créent et chargent le schéma `olap` depuis `raw` ;
 - `sql/audit/late_integration_views.sql` crée les vues avant/après intégration tardive dans `audit` et `sql/audit/late_integration_analysis.sql` rejoue l'analyse.
 
-Les données brutes et leurs anomalies restent conservées dans `raw`. La documentation détaillée se trouve dans [docs/documentation.md](docs/documentation.md), avec notamment les [données brutes](docs/data/raw/raw-data.md), le [schéma olap](docs/data/olap/olap-schema.md), l'[analyse de l'intégration tardive](docs/analysis/late-integration.md) et les [résultats du chiffre d'affaires](docs/queries/revenue.md).
+Les données brutes et leurs constats restent conservés dans `raw`. La documentation détaillée est centralisée dans un wiki local servi par `make docs` sur http://localhost:8000/ : rapport de synthèse, journal chronologique de l'enquête, données, analyses et requêtes métier. Elle est écrite dans les fichiers Markdown de `docs/` (voir [docs/documentation.md](docs/documentation.md)).
 
 ## Prérequis
 
@@ -38,6 +38,8 @@ make load-olap
 ```
 
 `make import` crée `.env` si besoin, installe les dépendances, démarre PostgreSQL et pgAdmin, télécharge les classeurs, recrée `raw` et charge ses 6 tables. `make load-olap` recrée ensuite `olap`, charge ses 5 tables depuis `raw` et recrée les vues avant/après de l'intégration tardive dans `audit`.
+
+Après ces deux chargements, `make audit-sql` rejoue les contrôles de `raw`, `olap`, des tickets, des logs, de l'intégration tardive et du chiffre d'affaires. Les commentaires juste au-dessus de chaque requête servent de titre dans DataGrip.
 
 Attention : ces commandes suppriment les données existantes des schémas qu'elles recréent.
 
@@ -57,6 +59,9 @@ make import       # enchaîne download, create-raw et import-raw
 make create-olap  # recrée le schéma olap et ses 5 tables
 make load-olap    # recrée olap, charge raw et crée les vues avant/après intégration tardive
 make analyze-late-integration  # rejoue l'analyse SQL avant/après de l'intégration tardive
+make audit-sql    # rejoue tous les contrôles SQL en lecture seule sur une base chargée
+make docs         # sert le wiki de documentation sur http://localhost:8000/
+make docs-build   # génère le wiki statique dans site/ (ouvrable hors ligne)
 ```
 
 ## Configuration
@@ -72,6 +77,7 @@ La configuration locale est dans `.env`, créé depuis `.env.example`. Les varia
 | `sql/audit/` | Vérifications SQL, contrôles de présence, tickets et analyse avant/après de l'intégration tardive |
 | `sql/queries/` | Requêtes métier |
 | `src/ingestion/` | Téléchargement des sources et import dans `raw` |
+| `src/docs/` | Générateur du wiki de documentation (journal chronologique, copie des scripts SQL) |
 | `docs/` | Analyses, schémas et résultats |
 | `resources/` | Classeurs et fichiers fournis |
 | `presentation/` | Support de présentation reveal.js |

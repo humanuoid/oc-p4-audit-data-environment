@@ -1,14 +1,21 @@
+---
+date: 2026-12-18
+phase: "Phase 1 · Existant, périmètre et requêtes métier"
+description: "Chiffre d'affaires du 14 août 2024 estimé à 284 243,88 € pour 41 377 ventes : total, top 10 des clients et répartition par employé."
+---
+
 # Chiffre d'affaires du 14 août 2024
 
-Résultats des requêtes SQL de [revenue_queries.sql](../../sql/queries/revenue_queries.sql), exécutées sur le prototype local `poc_olap` (schéma `olap`).
+Résultats des requêtes SQL de [revenue_queries.sql](../sql/queries/revenue_queries.sql), exécutées sur le prototype local `poc_olap` (schéma `olap`).
 
 ## Périmètre
 
 - Les ventes sont filtrées sur le 14 août 2024 (`purchase_date = DATE '2024-08-14'`).
-- Les 1 379 lignes intégrées tardivement le 15 août appartiennent à des tickets déjà présents le 14 août : elles restent datées du 14 août et sont incluses dans les résultats.
+- Les 1 379 lignes intégrées tardivement le 15 août complètent des couples client-ticket déjà présents le 14 août : l'audit retient le 14 août comme date d'achat, hypothèse à confirmer, et les inclut dans les résultats.
 - L'extraction ne contenant qu'une seule date d'achat, ce filtre donne les mêmes résultats que l'ensemble de l'échantillon.
-- Le chiffre d'affaires est la somme du prix des produits achetés, car la table `sales` ne comporte ni quantité ni montant.
+- Le chiffre d'affaires est estimé comme la somme du prix catalogue des produits achetés, car la table `sales` ne comporte ni quantité ni montant.
 - Les employés sont identifiés par leur pseudonyme (`EMP-001` à `EMP-056`).
+- Un numéro de ticket peut être associé à plusieurs clients : les requêtes regroupent par client, employé ou date, jamais par numéro de ticket seul. Voir [l'analyse des tickets et des produits répétés](../analysis/ticket-uniqueness.md).
 
 ## 1. Chiffre d'affaires total
 
@@ -34,7 +41,15 @@ Résultats des requêtes SQL de [revenue_queries.sql](../../sql/queries/revenue_
 
 Le 11e client réalise 429,45 € : il n'y a pas d'égalité à la 10e place.
 
-## 3. Chiffre d'affaires par employé
+## 3. Onzième client
+
+La requête 3 complète le top 10 pour vérifier l'absence d'égalité à la 10e place.
+
+| Rang | Client | Chiffre d'affaires |
+| ---: | --- | ---: |
+| 11 | `CUST-PYPWVAFWQZRX` | 429,45 € |
+
+## 4. Chiffre d'affaires par employé
 
 Les 56 employés ont réalisé au moins une vente.
 
@@ -97,11 +112,19 @@ Les 56 employés ont réalisé au moins une vente.
 | 55 | `EMP-033` | 2 798,76 € | 0,98 % |
 | 56 | `EMP-038` | 2 726,18 € | 0,96 % |
 
+## 5. Répartition par date d'achat
+
+| Date d'achat | Nombre de ventes | Chiffre d'affaires |
+| --- | ---: | ---: |
+| 2024-08-14 | 41 377 | 284 243,88 € |
+
 ## Références
 
-- [Requêtes SQL](../../sql/queries/revenue_queries.sql)
+- [Requêtes SQL](../sql/queries/revenue_queries.sql)
 - [Analyse de l'intégration tardive](../analysis/late-integration.md)
-- [Vues avant/après intégration tardive](../../sql/audit/late_integration_views.sql)
-- [Analyse SQL de l'intégration tardive](../../sql/audit/late_integration_analysis.sql)
+- [Vues avant/après intégration tardive](../sql/audit/late_integration_views.sql)
+- [Analyse SQL de l'intégration tardive](../sql/audit/late_integration_analysis.sql)
 - [Analyse des logs](../data/logs/logs-analysis.md)
+- [Analyse des tickets et des produits répétés](../analysis/ticket-uniqueness.md)
+- [Rapport de synthèse](../audit-report.md)
 - [Schéma OLAP](../data/olap/olap-schema.md)

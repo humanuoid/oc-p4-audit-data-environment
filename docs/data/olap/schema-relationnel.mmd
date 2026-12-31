@@ -29,5 +29,15 @@ erDiagram
         char employee_id FK "employé"
         varchar ean FK "produit"
         date purchase_date "date d'achat"
-        varchar ticket_number "numéro de ticket"
+        varchar ticket_number "numéro de ticket (associé à plusieurs clients)"
+    }
+    logs {
+        bigint id PK "généré"
+        varchar user_id "auteur"
+        date log_date "date de l'événement"
+        varchar action "INSERT, UPDATE ou DELETE"
+        varchar target_table "table cible"
+        varchar row_id "ligne cible"
+        varchar field_name "champ modifié, nullable"
+        varchar new_value "nouvelle valeur, nullable"
     }

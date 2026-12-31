@@ -60,3 +60,12 @@ slides-pdf: ## Ouvre le deck prêt pour l'export PDF (?print-pdf) dans le naviga
 	@echo "  - marges : aucune"
 	@echo "  - cocher « graphiques d'arrière-plan »"
 	@echo "Enregistrer sous deliverables/support-audit-cube-olap.pdf"
+
+docs: ## Génère le journal et copie les scripts SQL, puis sert le wiki sur http://localhost:8000/
+	uv run python src/docs/generate_wiki_extras.py
+	uv run mkdocs serve
+
+docs-build: ## Génère le wiki statique dans site/ (ouvrable hors ligne)
+	uv run python src/docs/generate_wiki_extras.py
+	uv run mkdocs build
+	@echo "Wiki généré : ouvrir site/index.html"

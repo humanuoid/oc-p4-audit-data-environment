@@ -1,6 +1,12 @@
+---
+date: 2026-12-29
+phase: "Phase 2 · Logs et intégration tardive"
+description: "Logs de la base de données : format, contenu, écarts et croisement avec les données, dont la trace de l'insertion tardive du 15 août."
+---
+
 # Logs de la base de données
 
-Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mission 2), importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités sont justifiés par [olap_verifications.sql](../../../sql/audit/olap_verifications.sql), [logs_verifications.sql](../../../sql/audit/logs_verifications.sql) et [ticket_verifications.sql](../../../sql/audit/ticket_verifications.sql).
+Ce document décrit le format et le contenu des logs du classeur `Logs.xlsx` (mission 2), importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités sont justifiés par [olap_verifications.sql](../../sql/audit/olap_verifications.sql), [logs_verifications.sql](../../sql/audit/logs_verifications.sql), [ticket_verifications.sql](../../sql/audit/ticket_verifications.sql) et [late_integration_analysis.sql](../../sql/audit/late_integration_analysis.sql).
 
 ## Source et intégration
 
@@ -91,11 +97,11 @@ Les valeurs de `detail` pour `Date` et `date_inscription` sont converties des nu
 
 ## Croisement avec les données
 
-Les événements de `olap.logs` sont croisés avec les tables cibles. Les requêtes sont dans [logs_verifications.sql](../../../sql/audit/logs_verifications.sql).
+Les événements de `olap.logs` sont croisés avec les tables cibles. Les requêtes sont dans [logs_verifications.sql](../../sql/audit/logs_verifications.sql).
 
 ### Méthode
 
-- Périmètre : seuls les événements présents dans les logs sont contrôlés. L'absence de log pour une ligne n'est pas une anomalie, les logs ne couvrant qu'une partie des tables.
+- Périmètre : seuls les événements présents dans les logs sont contrôlés. L'absence de log pour une ligne n'est pas un écart en soi, les logs ne couvrant qu'une partie des tables.
 - Pour `INSERT` et `UPDATE`, une variable est identifiée par `(target_table, row_id, field_name)`. Pour `DELETE`, l'événement porte sur la ligne entière `(target_table, row_id)`, avec `field_name` et `new_value` à `NULL`.
 - Chaque clé `(target_table, row_id, field_name)` est unique : 207 489 lignes pour 207 489 clés distinctes. Pour chaque table, la dernière valeur de chaque variable est sélectionnée avec `DISTINCT ON`, puis comparée à la table cible.
 - Les jointures partent des logs en `LEFT JOIN` vers la table cible pour conserver les événements orphelins. Pour les ventes, les cinq champs d'une même vente sont regroupés par `row_id` avant la comparaison à `olap.sales`.
@@ -130,31 +136,35 @@ Ce contrôle figure dans `olap_verifications.sql` et n'est pas dupliqué dans `l
 | `customers.registration_date` | 20 | 20 dates conformes, 0 divergence, 0 client absent |
 | `products.price` | 575 | 439 prix conformes, 136 divergents, 0 produit absent |
 | `sales` (5 champs) | 41 377 ventes | 41 377 ventes complètes et conformes aux logs sur les 5 champs |
+| `sales` (tickets et produits) | 41 377 ventes | 1 808 numéros distincts, 2 297 couples client-ticket, 419 numéros associés à plusieurs clients ; 16 groupes client-ticket-produit répétés, à qualifier |
 | `employees.hash_mdp` | 7 | 7 cibles existantes, 7 hash valides, 7 divergents du snapshot `raw.employe` |
 | `employees` en `DELETE` | 2 | 2 suppressions avec identifiant invalide |
 
-### Anomalies et points à préserver
+### Constats à qualifier et points à préserver
 
-- **136 prix divergents** : les 136 valeurs journalisées sont comprises entre 45 292 et 45 639, proches de numéros de série de dates Excel, alors que les prix unitaires de `olap.products` sont courants. Les 136 produits concernés sont distincts. C'est une anomalie de cohérence entre les logs et le snapshot des produits.
-- **2 suppressions invalides** : les `row_id` des deux `DELETE` font 33 caractères au lieu de 32 et ne correspondent à aucun employé dans `olap.employees`. Les 56 employés sont toujours présents.
-- **7 mises à jour de mot de passe** : elles ne sont pas des anomalies d'intégrité. Les cibles existent dans `olap` et dans `raw` (`EMP-001`, `EMP-002`, `EMP-009`, `EMP-012`, `EMP-032`, `EMP-034`, `EMP-053`), les nouveaux hashs sont valides et diffèrent tous du snapshot `raw.employe`. Le champ n'étant pas porté dans `olap.employees`, ces mises à jour restent en attente d'application dans `raw.employe.hash_mdp`.
-- Aucune anomalie sur `customers`.
+- **136 prix divergents, à qualifier** : les 136 valeurs journalisées sont comprises entre 45 292 et 45 639, proches de numéros de série de dates Excel, alors que les prix unitaires de `olap.products` sont courants. Les 136 produits concernés sont distincts. L'hypothèse privilégiée est une confusion avec des dates Excel dans les logs ; la cause et la valeur de référence restent à confirmer.
+- **2 suppressions d'employés avec identifiant invalide** : les `row_id` des deux `DELETE` font 33 caractères au lieu de 32 et ne correspondent à aucun employé dans `olap.employees`. Les 56 employés sont toujours présents. L'hypothèse d'une erreur d'identifiant ou d'une suppression jamais appliquée reste à confirmer.
+- **7 mises à jour de mot de passe** : les cibles existent dans `olap` et dans `raw` (`EMP-001`, `EMP-002`, `EMP-009`, `EMP-012`, `EMP-032`, `EMP-034`, `EMP-053`), les nouveaux hashs sont valides et diffèrent tous du snapshot `raw.employe`. Le champ n'étant pas porté dans `olap.employees`, ces mises à jour restent en attente d'application dans `raw.employe.hash_mdp` ou d'une règle de traitement à définir.
+- Aucune divergence relevée sur `customers.registration_date`.
+- **419 numéros de ticket associés à plusieurs clients, à qualifier** : les logs de ventes reproduisent les 1 808 numéros distincts, les 2 297 couples client-ticket et les 419 numéros associés à plusieurs clients (maximum 4 clients, 413 numéros également associés à plusieurs employés). Les `INSERT` enregistrent déjà ce constat et aucun `UPDATE` de vente ne le modifie. L'unicité globale du numéro est une hypothèse de règle métier ; voir [l'analyse des tickets et des produits répétés](../../analysis/ticket-uniqueness.md).
+- **16 groupes client-ticket-produit répétés, à qualifier** : 32 lignes portent un même couple client-ticket-produit avec des identifiants de vente distincts, le même employé et la même date. Présent avant et après intégration tardive, ce constat peut correspondre à plusieurs unités d'un même produit, faute de colonne quantité, ou à des doublons. Les lignes tardives n'ajoutent aucun produit déjà présent dans le ticket.
 - Les 1 379 ventes insérées le 15 août sont complètes et conformes aux logs sur leurs cinq champs. Leur particularité est la date d'insertion, pas une différence de valeur.
 
 ### Intégration tardive des ventes du 15 août
 
 - Les logs de ventes du 15 août contiennent 6 895 lignes, soit 1 379 ventes avec cinq champs chacune. Les autres ventes, au nombre de 39 998, sont insérées le 14 août.
-- Les 1 379 lignes tardives appartiennent à 762 couples client-ticket déjà présents le 14 août, répartis sur 700 numéros de ticket et 56 employés. Elles ajoutent de nouveaux produits, sans doublon.
-- La date d'achat fiable est celle du ticket : ces lignes restent donc datées du 14 août. Les logs conservent la trace de l'intégration du lendemain.
+- Les 1 379 lignes tardives appartiennent à 762 couples client-ticket déjà présents le 14 août, répartis sur 700 numéros de ticket et 56 employés. Elles n'ajoutent aucun produit déjà présent dans le ticket et ne présentent aucun doublon interne.
+- Parmi ces 700 numéros, 235 sont des numéros associés à plusieurs clients : ils portent 552 lignes tardives et 297 couples client-ticket. Le nombre total de numéros associés à plusieurs clients reste 419 avant et après intégration ; l'intégration tardive ne crée ni ne corrige ce constat, détaillé dans [l'analyse des tickets et des produits répétés](../../analysis/ticket-uniqueness.md).
+- L'audit retient la date d'achat portée par le couple client-ticket : ces lignes restent donc datées du 14 août. Les logs conservent la trace de l'intégration du lendemain. Voir [le rapport de synthèse](../../audit-report.md).
 - Les vues d'audit conservent les états avant et après intégration. L'analyse complète figure dans [late-integration.md](../../analysis/late-integration.md).
 - Avant l'intégration, le 14 août compte 39 998 ventes pour 275 186,59 €. Après intégration, il compte 41 377 ventes pour 284 243,88 €. L'écart est de 1 379 ventes et 9 057,29 €.
-- Les logs restent inchangés. Les 41 377 ventes sont conformes aux logs sur leurs cinq champs ; les analyses de tickets sont dans [ticket_verifications.sql](../../../sql/audit/ticket_verifications.sql).
+- Les logs restent inchangés. Les 41 377 ventes sont conformes aux logs sur leurs cinq champs ; les analyses de tickets sont dans [ticket_verifications.sql](../../sql/audit/ticket_verifications.sql).
 
 ### Limites
 
 - Les logs ne couvrent pas l'ensemble des tables : l'audit vérifie les événements journalisés, pas l'intégrité complète de la base.
 - `log_date` ne contient pas d'heure ; l'ordre de chargement `id` sert d'arbitrage. L'unicité actuelle des clés rend cet arbitrage sans effet.
-- `raw.employe` est un snapshot antérieur aux mises à jour de mot de passe : la divergence des 7 hashs est attendue et ne constitue pas un écart du modèle `olap`.
+- `raw.employe` est un snapshot antérieur aux mises à jour de mot de passe : la divergence des 7 hashs peut s'expliquer par ce décalage et ne remet pas en cause le modèle `olap`.
 - La date d'achat est portée par la vente et le ticket ; les logs apportent la date d'insertion dans la base.
 
 ## Références
@@ -162,8 +172,10 @@ Ce contrôle figure dans `olap_verifications.sql` et n'est pas dupliqué dans `l
 - [Analyse de l'extraction à plat](../raw/raw-data.md)
 - [Schéma relationnel OLAP](../olap/olap-schema.md)
 - [Analyse de l'intégration tardive](../../analysis/late-integration.md)
-- [Vues avant/après intégration tardive](../../../sql/audit/late_integration_views.sql)
-- [Analyse SQL de l'intégration tardive](../../../sql/audit/late_integration_analysis.sql)
-- [Contrôles des tickets](../../../sql/audit/ticket_verifications.sql)
-- [Vérifications SQL de olap](../../../sql/audit/olap_verifications.sql)
-- [Vérifications croisées des logs](../../../sql/audit/logs_verifications.sql)
+- [Analyse des tickets et des produits répétés](../../analysis/ticket-uniqueness.md)
+- [Rapport de synthèse](../../audit-report.md)
+- [Vues avant/après intégration tardive](../../sql/audit/late_integration_views.sql)
+- [Analyse SQL de l'intégration tardive](../../sql/audit/late_integration_analysis.sql)
+- [Contrôles des tickets](../../sql/audit/ticket_verifications.sql)
+- [Vérifications SQL de olap](../../sql/audit/olap_verifications.sql)
+- [Vérifications croisées des logs](../../sql/audit/logs_verifications.sql)

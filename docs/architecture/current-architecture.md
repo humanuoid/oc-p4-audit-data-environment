@@ -1,10 +1,26 @@
+---
+date: 2026-12-17
+phase: "Phase 1 · Existant, périmètre et requêtes métier"
+description: "Schéma fourni de l'existant : base SQL Server, cube OLAP, site internet et ERP, serveur de Dataviz — sans entrepôt ni ETL documentés."
+---
+
 # Architecture de l'entreprise : état actuel
 
 Ce document décrit le schéma de l'architecture de l'entreprise tel qu'il a été fourni dans la mission 1 (PJ1). Il documente uniquement l'existant, sans proposition de correction.
 
-Schéma refait avec Mermaid : [architecture.mmd](architecture.mmd) (source) et [architecture.svg](architecture.svg) (version rendue).
+Schéma refait avec Mermaid, source : [architecture.mmd](architecture.mmd).
 
-![Schéma de l'architecture de l'entreprise](architecture.svg)
+```mermaid
+flowchart LR
+    bdd[("Base de données en live<br/>(Microsoft SQLServer)")]
+    cube["Cube OLAP<br/>(Microsoft Azure Analysis Services)"]
+    site["Site internet et ERP<br/>de l'entreprise"]
+    dataviz["Serveur de Dataviz<br/>(Microsoft PowerBI)"]
+
+    bdd --> cube
+    bdd --> site
+    cube --> dataviz
+```
 
 ## Les éléments du schéma
 

@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "POC de base de données OLAP pour SuperSmartMarket (P4)"
 requires-python = ">=3.12"
 dependencies = [
+    "mkdocs-material>=9.8.3",
     "openpyxl>=3.1.5",
     "psycopg[binary]>=3.2.0",
     "python-dotenv>=1.0.0",
