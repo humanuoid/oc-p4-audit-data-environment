@@ -774,7 +774,7 @@ LIMIT 10;</code></pre>
               <div class="col-narrow" style="flex-basis: 43%">
                 <pre style="font-size: 15px"><code class="language-sql">-- Extrait : CTE chiffre_affaires_employe et
 -- chiffre_affaires_total définies dans
--- revenue_queries.sql
+-- 06_query_revenue.sql
 SELECT
     employees.pseudonym,
     ca_e.chiffre_affaires,
@@ -810,7 +810,7 @@ ORDER BY ca_e.chiffre_affaires DESC,
               chiffre_affaires_employe) ; la part est le rapport entre les
               deux. L'extrait seul ne s'exécute pas : la requête complète,
               avec les définitions des CTE, est livrée dans
-              revenue_queries.sql.
+              06_query_revenue.sql.
             </p>
             <p>
               Même limite que pour les deux questions précédentes :

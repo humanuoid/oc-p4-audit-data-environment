@@ -7,8 +7,8 @@ description: "Accueil du wiki de l'audit P4 : mission, fil de lecture par phase 
 Prototype local d'audit d'une base OLAP : import des données brutes,
 modélisation dans un schéma `olap` et requêtes d'audit, sur une base
 PostgreSQL `poc_olap` organisée en trois schémas : `raw` (données brutes
-à plat), `olap` (modèle cible) et `audit` (vues avant/après intégration
-tardive).
+à plat), `olap` (modèle cible et journal enrichi) et `audit` (vues d'analyse
+et vue unique d'alertes).
 
 ## Fil de lecture
 
@@ -27,21 +27,29 @@ l'enquête :
 3. **PH3 : Faire des recommandations**
    - [Rapport d'audit](audit-report.md) : le rapport complet et concis,
      constats, recommandations et plan d'action.
+   - [Mesures correctives du prototype](analysis/corrective-measures.md) :
+     validation, transactions, triggers, journal, vérifications et alertes.
 
 ## Commandes du projet
 
 ```bash
 make import      # télécharge les sources, recrée raw et charge ses 6 tables
-make load-olap   # recrée olap, charge ses tables et crée les vues d'audit
-make audit-sql   # rejoue tous les contrôles SQL en lecture seule
+make load-ph1    # PH1 : modèle et données métier
+make check-ph1   # PH1 : contrôles et chiffre d'affaires
+make load-ph2    # PH2 : logs historiques et audit
+make check-ph2   # PH2 : contrôles des logs et intégration tardive
+make load-ph3    # PH3 : mesures correctives
+make test-ph3    # PH3 : tests annulés avant la fin
+make analyze-ph3 # PH3 : lecture seule des alertes
+make load-olap   # enchaîne PH1, PH2 et PH3
 make docs        # sert ce wiki sur http://localhost:8000/
 make report-pdf  # génère le rapport d'audit en PDF dans deliverables/
 make slides      # sert le support de présentation reveal.js
 ```
 
-La liste complète des cibles est affichée par `make help`. Attention : les
-cibles de chargement suppriment les données existantes des schémas qu'elles
-recréent.
+La liste complète des cibles est affichée par `make help`. Chaque cible
+`load-ph1`, `load-ph2` ou `load-ph3` reconstruit l'état de la phase demandée
+depuis `raw`.
 
 ## À propos de ce wiki
 

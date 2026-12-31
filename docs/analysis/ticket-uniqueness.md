@@ -6,7 +6,7 @@ description: "Analyse des numéros de ticket partagés entre plusieurs clients e
 
 Deux constats liés à la granularité du ticket, relevés dès l'extraction
 et stables dans tous les états observés. Ils sont justifiés par
-[ticket_verifications.sql](../sql/audit/ticket_verifications.sql).
+[05_verify_tickets.sql](../sql/ph2/05_verify_tickets.sql).
 
 ## 1. Numéros de ticket associés à plusieurs clients
 

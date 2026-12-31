@@ -11,8 +11,8 @@ sont importés tels quels dans le schéma `raw`.
 Le détail colonne par colonne et les règles associées figurent dans le
 classeur [dictionnaire-donnees.xlsx](dictionnaire-donnees.xlsx). Les
 observations sont justifiées par
-[raw_verifications.sql](../../sql/audit/raw_verifications.sql) et
-[ticket_verifications.sql](../../sql/audit/ticket_verifications.sql).
+[04_verify_raw_data.sql](../../sql/ph1/04_verify_raw_data.sql) et
+[05_verify_tickets.sql](../../sql/ph2/05_verify_tickets.sql).
 
 Schéma des relations généré depuis la source Mermaid
 [relations.mmd](relations.mmd).
@@ -41,7 +41,7 @@ Total : 63 769 lignes.
   l'origine 1899-12-30 : Excel compte les jours depuis le 1er janvier
   1900 mais insère un faux 29 février 1900, corrigé par cette origine.
   Ainsi `43831` est le 2020-01-01 et `45518` le 2024-08-14. Voir
-  [load_data.sql](../../sql/olap/load_data.sql).
+  [03_load_olap_data.sql](../../sql/ph1/03_load_olap_data.sql).
 
 ### Clients
 

@@ -30,14 +30,15 @@ logs ne sont pas modifiés.
 | --- | --- |
 | `raw.vente_detail` et `raw.logs` | Données brutes d'origine, constats conservés |
 | `audit.sales_before_late_integration` | État avant intégration, 39 998 ventes |
-| `olap.sales` et `audit.sales_after_late_integration` | État après intégration, 41 377 ventes |
+| `olap.sales` | Toutes les ventes, y compris les opérations correctives appliquées |
+| `audit.sales_after_late_integration` | État historique après intégration, 41 377 ventes de l'extraction |
 | `audit.late_integration_sales` | Lignes tardives et contrôles de rattachement |
 | `audit.late_integration_impact` | Rapprochement ligne à ligne avant/après |
 
 Les vues sont créées par
-[late_integration_views.sql](../sql/audit/late_integration_views.sql)
+[02_create_late_integration_views.sql](../sql/ph2/02_create_late_integration_views.sql)
 et l'analyse se rejoue avec
-[late_integration_analysis.sql](../sql/audit/late_integration_analysis.sql).
+[06_analyze_late_integration.sql](../sql/ph2/06_analyze_late_integration.sql).
 
 ## État avant intégration
 
@@ -92,6 +93,6 @@ elle : voir [l'analyse des tickets](ticket-uniqueness.md).
 ## Rejouer l'analyse
 
 ```bash
-make load-olap
-make analyze-late-integration
+make load-ph2
+make check-ph2
 ```

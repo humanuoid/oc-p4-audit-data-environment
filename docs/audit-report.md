@@ -128,7 +128,10 @@ comporte pas d'heure et la couverture des tables est partielle.
   9 événements employés. Ils ne conservent que la nouvelle valeur, sans
   heure, et l'état antérieur d'un champ modifié n'est pas reconstituable.
   Les 207 489 lignes correspondent à 207 489 clés distinctes (table, ligne,
-  champ).
+  champ). Le prototype enrichit `olap.logs` pour les nouvelles opérations
+  correctives : statut, heure, motif, origine déclarée et ancienne valeur.
+  Les lignes historiques restent au statut `OBSERVED`. Ces traces ne
+  permettent pas de reconstituer ou rejouer les ventes.
 - **C6. Anomalies ciblées dans les logs.** 136 prix divergent sur
   575 mises à jour, avec des valeurs de 45 292 à 45 639 proches de numéros
   de série de dates Excel. Deux tentatives de suppression visent des
@@ -208,10 +211,10 @@ priorité.
 
 | Réf. | Constat | Mesure | Priorité |
 | --- | --- | --- | --- |
-| R1 | C6 | Contrôler la plage de prix (`CHECK`) et valider les types et formats avant l'écriture ; rejeter les valeurs invalides. | Haute |
-| R2 | C6 | Alerter sur les prix hors plage, identifiants invalides et auteurs inconnus ; compléter par des contrôles périodiques des logs. | Moyenne |
+| R1 | C6 | Contrôler les prix non négatifs et les valeurs finies (`CHECK`), valider les types et les formats avant l'écriture ; rejeter les valeurs invalides. | Haute |
+| R2 | C6 | Alerter sur les prix divergents ou hors plage validée, identifiants invalides et auteurs inconnus ; compléter par des contrôles périodiques des logs. | Moyenne |
 | R3 | C1, C5 | Journaliser les tentatives, rejets et applications effectives, avec statut et motif. | Haute |
-| R4 | C1, C5 | Tracer le canal d'origine (site internet ou magasin physique) et le motif de l'opération. | Moyenne |
+| R4 | C1, C5 | Tracer l'origine déclarée de l'opération lorsqu'elle est connue, conserver explicitement une origine inconnue sinon, et enregistrer le motif de l'opération. | Moyenne |
 | R5 | C5, C6 | Enregistrer l'ancienne valeur avant chaque mise à jour. | Haute |
 | R6 | C3 | Après décision métier : imposer l'unicité du numéro de ticket ou retenir le couple client-ticket comme identifiant. | Conditionnée |
 | R7 | C4 | Après décision métier : porter une quantité ou interdire les doublons. | Conditionnée |
@@ -224,13 +227,30 @@ trace complète ou rejetée sans modification partielle. Chaque mesure est
 testée sur le prototype `poc_olap` avant transposition. Les mesures R6 à R8
 attendent les décisions de la section 5.5.
 
+Le prototype met en œuvre R1 à R5. La contrainte technique refuse les prix
+négatifs et non finis, sans borne haute métier présumée. La table `olap.logs`
+est enrichie pour distinguer les lignes historiques `OBSERVED` des
+tentatives correctives `APPLIED` ou `REJECTED`. Elle conserve l'horodatage,
+l'ancienne et la nouvelle valeur capturées, le motif, l'origine déclarée et
+le motif d'un éventuel rejet. L'origine est enregistrée comme déclarée par
+l'appelant, ou `UNKNOWN` si elle n'est pas connue : les sources ne
+démontrent pas l'origine des intégrations tardives. La vue d'alerte
+`audit.alerts` constate les anomalies sans corriger les données et sans
+prétendre reconstituer les ventes à partir des logs.
+
+Une suggestion à soumettre au métier consiste à signaler une mise à jour
+dont le nouveau prix s'écarte fortement du prix initial. Le journal
+conserve déjà l'ancienne et la nouvelle valeur, mais le seuil et le mode de
+comparaison restent à définir. Cette piste n'est pas appliquée dans le
+prototype.
+
 ## 7. Plan d'action
 
 | Étape | Contenu | Recommandations | Responsable | Délai indicatif |
 | --- | --- | --- | --- | --- |
 | Préalable métier | Valider la plage de prix, les tickets, les produits répétés, la valorisation et le sort des prix divergents. | R1, R6, R7, R8 | Métier et exploitation | Avant ou en parallèle de la phase 1 |
 | Phase 1 : mesures immédiates | Validation des prix et identifiants, journal des tentatives et de leur résultat, ancienne valeur. Procédures stockées et transactions. Test sur le prototype. | R1, R3, R5 | Data Engineer ou DBA, avec l'équipe Data | 5 à 10 jours ouvrés |
-| Phase 2 : automatisation et supervision | Alertes, contrôles périodiques, canal et motif d'origine. Triggers, procédures et raccordement des applications. | R2, R4 | DBA et équipe Data, avec les équipes applicatives | 10 à 20 jours ouvrés |
+| Phase 2 : automatisation et supervision | Alertes, contrôles périodiques, origine déclarée et motif de l'opération. Triggers, procédures et raccordement des applications. | R2, R4 | DBA et équipe Data, avec les équipes applicatives | 10 à 20 jours ouvrés |
 | Phase 3 : structuration et pérennisation | Contraintes ou champs issus des décisions métier, traitement des données existantes, documentation, formation et revue régulière des alertes. | R6, R7, R8 | Métier, DBA et équipe Data | 20 à 40 jours ouvrés après les décisions métier |
 
 Les délais sont des ordres de grandeur en jours ouvrés, à ajuster selon les
@@ -260,15 +280,20 @@ sur le prototype, la mesure de leurs impacts et leur présentation aux
   [intégration tardive](analysis/late-integration.md),
   [tickets et produits répétés](analysis/ticket-uniqueness.md),
   [chiffre d'affaires](queries/revenue.md).
+- Mesures correctives du prototype : [description et limites](analysis/corrective-measures.md).
 
 ### Annexe B. Contrôles et scripts SQL
 
-- [raw_verifications.sql](sql/audit/raw_verifications.sql)
-- [olap_verifications.sql](sql/audit/olap_verifications.sql)
-- [ticket_verifications.sql](sql/audit/ticket_verifications.sql)
-- [logs_verifications.sql](sql/audit/logs_verifications.sql)
-- [late_integration_analysis.sql](sql/audit/late_integration_analysis.sql)
-- [revenue_queries.sql](sql/queries/revenue_queries.sql)
+- PH1, analyse : [04_verify_raw_data.sql](sql/ph1/04_verify_raw_data.sql),
+  [05_verify_olap_data.sql](sql/ph1/05_verify_olap_data.sql),
+  [06_query_revenue.sql](sql/ph1/06_query_revenue.sql).
+- PH2, logs et audit : [03_verify_historical_logs.sql](sql/ph2/03_verify_historical_logs.sql),
+  [04_verify_log_anomalies.sql](sql/ph2/04_verify_log_anomalies.sql),
+  [05_verify_tickets.sql](sql/ph2/05_verify_tickets.sql),
+  [06_analyze_late_integration.sql](sql/ph2/06_analyze_late_integration.sql).
+- PH3, mesures correctives : [01_apply_corrective_measures.sql](sql/ph3/01_apply_corrective_measures.sql),
+  [02_test_corrective_measures.sql](sql/ph3/02_test_corrective_measures.sql),
+  [03_analyze_alerts.sql](sql/ph3/03_analyze_alerts.sql).
 
 ### Annexe C. Glossaire
 

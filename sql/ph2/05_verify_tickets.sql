@@ -17,21 +17,39 @@ SELECT
     COUNT(*) AS lignes_vente,
     COUNT(DISTINCT id) AS identifiants_vente_distincts,
     COUNT(DISTINCT ticket_number) AS numeros_ticket_distincts,
-    COUNT(DISTINCT (customer_id, ticket_number)) AS couples_client_ticket_distincts,
-    COUNT(*) FILTER (WHERE ticket_number IS NULL OR BTRIM(ticket_number) = '')
-        AS tickets_absents
+    (
+        SELECT COUNT(*)
+        FROM (
+            SELECT DISTINCT customer_id, ticket_number
+            FROM olap.sales
+        ) AS couples_client_ticket
+    ) AS couples_client_ticket_distincts,
+    COUNT(
+        CASE
+            WHEN ticket_number IS NULL OR BTRIM(ticket_number) = ''
+            THEN 1
+        END
+    ) AS tickets_absents
 FROM olap.sales;
 
 -- 2. Chaque ligne de vente porte un identifiant unique et un numéro de ticket
 SELECT
     COUNT(*) AS lignes_vente,
     COUNT(DISTINCT id) AS identifiants_distincts,
-    COUNT(*) FILTER (WHERE ticket_number IS NULL OR BTRIM(ticket_number) = '')
-        AS tickets_absents,
+    COUNT(
+        CASE
+            WHEN ticket_number IS NULL OR BTRIM(ticket_number) = ''
+            THEN 1
+        END
+    ) AS tickets_absents,
     CASE
         WHEN COUNT(*) = COUNT(DISTINCT id)
-         AND COUNT(*) = COUNT(*) FILTER (
-             WHERE ticket_number IS NOT NULL AND BTRIM(ticket_number) <> ''
+         AND COUNT(*) = COUNT(
+             CASE
+                 WHEN ticket_number IS NOT NULL
+                  AND BTRIM(ticket_number) <> ''
+                 THEN 1
+             END
          )
         THEN 'OK'
         ELSE 'ECHEC'
@@ -47,24 +65,38 @@ WITH tickets AS (
         COUNT(*) AS lignes
     FROM olap.sales
     GROUP BY ticket_number
+),
+volumes AS (
+    SELECT
+        COUNT(*) AS numeros_ticket_distincts,
+        COUNT(CASE WHEN clients > 1 THEN 1 END)
+            AS numeros_plusieurs_clients,
+        MAX(clients) AS maximum_clients_par_numero,
+        COUNT(CASE WHEN employes > 1 THEN 1 END)
+            AS numeros_plusieurs_employes,
+        COALESCE(
+            SUM(CASE WHEN clients > 1 THEN lignes END),
+            0
+        ) AS lignes_sur_numero_partage,
+        SUM(lignes) AS lignes_total
+    FROM tickets
 )
 SELECT
-    COUNT(*) AS numeros_ticket_distincts,
-    COUNT(*) FILTER (WHERE clients > 1) AS numeros_plusieurs_clients,
-    MAX(clients) AS maximum_clients_par_numero,
-    COUNT(*) FILTER (WHERE employes > 1) AS numeros_plusieurs_employes,
-    COALESCE(SUM(lignes) FILTER (WHERE clients > 1), 0)
-        AS lignes_sur_numero_partage,
+    volumes.numeros_ticket_distincts,
+    volumes.numeros_plusieurs_clients,
+    volumes.maximum_clients_par_numero,
+    volumes.numeros_plusieurs_employes,
+    volumes.lignes_sur_numero_partage,
     ROUND(
-        100.0 * COALESCE(SUM(lignes) FILTER (WHERE clients > 1), 0)
-            / NULLIF(SUM(lignes), 0),
+        100.0 * volumes.lignes_sur_numero_partage
+            / NULLIF(volumes.lignes_total, 0),
         2
     ) AS part_lignes_sur_numero_partage,
     CASE
-        WHEN COUNT(*) FILTER (WHERE clients > 1) = 0 THEN 'OK'
+        WHEN volumes.numeros_plusieurs_clients = 0 THEN 'OK'
         ELSE 'A_QUALIFIER'
     END AS constat
-FROM tickets;
+FROM volumes;
 
 -- 4. Un couple client-ticket est associé à un seul employé
 WITH couples AS (
@@ -77,9 +109,9 @@ WITH couples AS (
 )
 SELECT
     COUNT(*) AS couples_client_ticket,
-    COUNT(*) FILTER (WHERE employes > 1) AS couples_plusieurs_employes,
+    COUNT(CASE WHEN employes > 1 THEN 1 END) AS couples_plusieurs_employes,
     CASE
-        WHEN COUNT(*) FILTER (WHERE employes > 1) = 0 THEN 'OK'
+        WHEN COUNT(CASE WHEN employes > 1 THEN 1 END) = 0 THEN 'OK'
         ELSE 'ECHEC'
     END AS controle
 FROM couples;
@@ -192,8 +224,8 @@ WITH tickets AS (
 SELECT
     clients AS clients_par_numero,
     COUNT(*) AS numeros,
-    COUNT(*) FILTER (WHERE employes = 1) AS avec_un_seul_employe,
-    COUNT(*) FILTER (WHERE employes > 1) AS avec_plusieurs_employes,
+    COUNT(CASE WHEN employes = 1 THEN 1 END) AS avec_un_seul_employe,
+    COUNT(CASE WHEN employes > 1 THEN 1 END) AS avec_plusieurs_employes,
     SUM(lignes) AS lignes
 FROM tickets
 GROUP BY clients
@@ -209,6 +241,6 @@ WITH clients AS (
 )
 SELECT
     COUNT(*) AS clients,
-    COUNT(*) FILTER (WHERE numeros > 1) AS clients_plusieurs_numeros,
+    COUNT(CASE WHEN numeros > 1 THEN 1 END) AS clients_plusieurs_numeros,
     MAX(numeros) AS maximum_numeros_par_client
 FROM clients;

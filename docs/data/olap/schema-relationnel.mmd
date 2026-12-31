@@ -33,11 +33,19 @@ erDiagram
     }
     logs {
         bigint id PK "généré"
+        uuid operation_id "regroupe une opération"
+        timestamptz logged_at "heure de l'opération"
         varchar user_id "auteur"
         date log_date "date de l'événement"
         varchar action "INSERT, UPDATE ou DELETE"
         varchar target_table "table cible"
         varchar row_id "ligne cible"
         varchar field_name "champ modifié, nullable"
+        text old_value "ancienne valeur, nullable"
         varchar new_value "nouvelle valeur, nullable"
+        varchar status "OBSERVED, APPLIED ou REJECTED"
+        varchar declared_origin "origine déclarée"
+        text reason "motif de l'opération, nullable"
+        varchar rejection_code "code de rejet, nullable"
+        text rejection_reason "motif de rejet, nullable"
     }

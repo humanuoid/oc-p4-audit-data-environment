@@ -2,7 +2,7 @@
 """Charge les classeurs Excel dans les tables du schéma raw de poc_olap.
 
 Les tables doivent déjà exister : elles sont créées par
-sql/raw/create_tables.sql (make create-raw). Le téléchargement des classeurs
+sql/ph1/01_create_raw_tables.sql (make create-raw). Le téléchargement des classeurs
 est géré séparément par src/ingestion/download_sources.py (make download).
 """
 

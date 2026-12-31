@@ -4,8 +4,8 @@
 --        audit.late_integration_sales, audit.late_integration_impact.
 -- Référence : docs/analysis/late-integration.md.
 --
--- Les vues sont créées par late_integration_views.sql. La cible make
--- analyze-late-integration recrée les vues puis exécute ce fichier.
+-- Les vues sont créées par 02_create_late_integration_views.sql. La cible
+-- make check-ph2 exécute ce fichier en lecture seule.
 -- L'audit retient le 14 août comme date d'achat pour les lignes tardives :
 -- cette règle est une hypothèse cohérente avec le rattachement au couple
 -- client-ticket, à confirmer avec le métier.
@@ -62,26 +62,32 @@ CROSS JOIN apres;
 -- 4. Intégrité du rapprochement ligne à ligne avant/après
 SELECT
     COUNT(*) AS lignes_comparees,
-    COUNT(*) FILTER (WHERE present_before) AS lignes_avant,
-    COUNT(*) FILTER (WHERE present_after) AS lignes_apres,
-    COUNT(*) FILTER (WHERE integrated_late) AS lignes_ajoutees_tardivement,
-    COUNT(*) FILTER (WHERE removed) AS lignes_supprimees,
-    COUNT(*) FILTER (WHERE purchase_date_changed) AS dates_modifiees,
-    COUNT(*) FILTER (WHERE other_fields_changed) AS autres_champs_modifies
+    COUNT(CASE WHEN present_before THEN 1 END) AS lignes_avant,
+    COUNT(CASE WHEN present_after THEN 1 END) AS lignes_apres,
+    COUNT(CASE WHEN integrated_late THEN 1 END)
+        AS lignes_ajoutees_tardivement,
+    COUNT(CASE WHEN removed THEN 1 END) AS lignes_supprimees,
+    COUNT(CASE WHEN purchase_date_changed THEN 1 END) AS dates_modifiees,
+    COUNT(CASE WHEN other_fields_changed THEN 1 END)
+        AS autres_champs_modifies
 FROM audit.late_integration_impact;
 
 -- 5. Rattachement des lignes tardives aux couples client-ticket existants
+WITH couples_client_ticket AS (
+    SELECT DISTINCT customer_id, ticket_number
+    FROM audit.late_integration_sales
+)
 SELECT
     COUNT(*) AS lignes_tardives,
-    COUNT(*) FILTER (WHERE ticket_present_before)
+    COUNT(CASE WHEN ticket_present_before THEN 1 END)
         AS lignes_sur_couple_deja_present,
-    COUNT(*) FILTER (WHERE same_employee_as_ticket)
+    COUNT(CASE WHEN same_employee_as_ticket THEN 1 END)
         AS lignes_avec_meme_employe,
-    COUNT(*) FILTER (WHERE product_already_present_in_ticket)
+    COUNT(CASE WHEN product_already_present_in_ticket THEN 1 END)
         AS produits_deja_presents_dans_ticket,
-    COUNT(*) FILTER (WHERE product_already_bought_by_customer)
+    COUNT(CASE WHEN product_already_bought_by_customer THEN 1 END)
         AS produits_deja_achetes_par_client,
-    COUNT(DISTINCT (customer_id, ticket_number)) AS couples_client_ticket,
+    (SELECT COUNT(*) FROM couples_client_ticket) AS couples_client_ticket,
     COUNT(DISTINCT ticket_number) AS numeros_ticket_distincts,
     COUNT(DISTINCT employee_id) AS employes_distincts
 FROM audit.late_integration_sales;
@@ -114,6 +120,20 @@ numeros_partages AS (
     SELECT ticket_number
     FROM apres
     WHERE clients > 1
+),
+lignes_tardives_sur_numero_partage AS (
+    SELECT late.customer_id, late.ticket_number
+    FROM audit.late_integration_sales AS late
+    JOIN numeros_partages AS shared
+        ON shared.ticket_number = late.ticket_number
+),
+tickets_tardifs_partages AS (
+    SELECT DISTINCT ticket_number
+    FROM lignes_tardives_sur_numero_partage
+),
+couples_tardifs_partages AS (
+    SELECT DISTINCT customer_id, ticket_number
+    FROM lignes_tardives_sur_numero_partage
 )
 SELECT
     (SELECT COUNT(*) FROM avant) AS numeros_avant_integration,
@@ -122,24 +142,12 @@ SELECT
     (SELECT COUNT(*) FROM apres) AS numeros_apres_integration,
     (SELECT COUNT(*) FROM apres WHERE clients > 1)
         AS numeros_partages_apres_integration,
-    (
-        SELECT COUNT(*)
-        FROM audit.late_integration_sales AS late
-        JOIN numeros_partages AS shared
-            ON shared.ticket_number = late.ticket_number
-    ) AS lignes_tardives_sur_numero_partage,
-    (
-        SELECT COUNT(DISTINCT late.ticket_number)
-        FROM audit.late_integration_sales AS late
-        JOIN numeros_partages AS shared
-            ON shared.ticket_number = late.ticket_number
-    ) AS numeros_partages_tardifs,
-    (
-        SELECT COUNT(DISTINCT (late.customer_id, late.ticket_number))
-        FROM audit.late_integration_sales AS late
-        JOIN numeros_partages AS shared
-            ON shared.ticket_number = late.ticket_number
-    ) AS couples_tardifs_sur_numero_partage;
+    (SELECT COUNT(*) FROM lignes_tardives_sur_numero_partage)
+        AS lignes_tardives_sur_numero_partage,
+    (SELECT COUNT(*) FROM tickets_tardifs_partages)
+        AS numeros_partages_tardifs,
+    (SELECT COUNT(*) FROM couples_tardifs_partages)
+        AS couples_tardifs_sur_numero_partage;
 
 -- 8. Produits répétés dans un couple client-ticket avant et après intégration
 WITH avant AS (

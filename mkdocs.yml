@@ -60,3 +60,4 @@ nav:
       - Tickets et produits répétés: analysis/ticket-uniqueness.md
   - "PH3 : Faire des recommandations":
       - Rapport d'audit: audit-report.md
+      - Mesures correctives du prototype: analysis/corrective-measures.md

@@ -5,7 +5,7 @@ description: "Chiffre d'affaires du 14 août 2024 estimé à 284 243,88 € pour
 # Chiffre d'affaires du 14 août 2024
 
 Résultats des requêtes de
-[revenue_queries.sql](../sql/queries/revenue_queries.sql), exécutées sur
+[06_query_revenue.sql](../sql/ph1/06_query_revenue.sql), exécutées sur
 le prototype `poc_olap` (schéma `olap`). Réponses aux trois
 confirmations demandées dans la mission partie 1.
 
@@ -70,4 +70,4 @@ l'appel.
 | 9 | `EMP-046` | 6 111,18 € | 2,15 % |
 | 10 | `EMP-043` | 6 094,62 € | 2,14 % |
 
-Le détail des 56 se rejoue avec `make audit-sql`.
+Le détail des 56 se rejoue avec `make check-ph1`.

@@ -7,42 +7,56 @@ description: "Logs de la base de données : format, contenu, écarts et croiseme
 Format et contenu des logs du classeur `Logs.xlsx` (mission partie 2),
 importés dans `raw.logs` puis chargés dans `olap.logs`. Les chiffres cités
 sont justifiés par
-[logs_verifications.sql](../../sql/audit/logs_verifications.sql),
-[olap_verifications.sql](../../sql/audit/olap_verifications.sql) et
-[ticket_verifications.sql](../../sql/audit/ticket_verifications.sql).
+[03_verify_historical_logs.sql](../../sql/ph2/03_verify_historical_logs.sql),
+[04_verify_log_anomalies.sql](../../sql/ph2/04_verify_log_anomalies.sql),
+[05_verify_olap_data.sql](../../sql/ph1/05_verify_olap_data.sql) et
+[05_verify_tickets.sql](../../sql/ph2/05_verify_tickets.sql).
 
 ## Source et intégration
 
 - Classeur source : `Logs.xlsx`, enregistré sous
   `resources/extraction-logs-2024.08.14.xlsx`.
-- 207 489 lignes, 7 colonnes texte dans `raw.logs`, 8 dans `olap.logs`
-  (l'identifiant `id` est généré au chargement) ; le contrôle de
-  chargement ne relève aucun écart.
+- 207 489 lignes, 7 colonnes texte dans `raw.logs`. `olap.logs` reprend les
+  colonnes historiques et ajoute les colonnes correctives ; les
+  207 489 lignes historiques restent au statut `OBSERVED`. Le contrôle de
+  chargement ne relève aucun écart sur ces lignes.
 - Dates converties avec l'origine 1899-12-30 : `log_date` couvre les
   14 et 15 août 2024, et les dates journalisées de `purchase_date` et
   `registration_date` sont au format texte `AAAA-MM-JJ`.
 - 19 auteurs distincts et 41 981 lignes cibles (`row_id`) distinctes.
-  Les logs sont conservés tels quels : ils portent la trace de
-  l'insertion du 15 août.
+  Les lignes historiques portent la trace de l'insertion du 15 août.
 
 ## Format
 
 | Colonne `olap.logs` | Type | Rôle |
 | --- | --- | --- |
 | `id` | `BIGINT` généré | Identifiant de la ligne de log |
+| `operation_id` | `UUID` nullable | Regroupe les lignes `APPLIED` d'une même opération |
+| `logged_at` | `TIMESTAMPTZ` nullable | Heure de l'opération corrective |
 | `user_id` | `VARCHAR NOT NULL` | Auteur de l'événement |
 | `log_date` | `DATE NOT NULL` | Date de l'événement |
 | `action` | `VARCHAR NOT NULL` | `INSERT`, `UPDATE` ou `DELETE` |
 | `target_table` | `VARCHAR NOT NULL` | Table concernée |
 | `row_id` | `VARCHAR NOT NULL` | Ligne concernée |
-| `field_name` | `VARCHAR` | Champ modifié, `NULL` pour une suppression |
-| `new_value` | `VARCHAR` | Nouvelle valeur, `NULL` pour une suppression |
+| `field_name` | `VARCHAR` | Champ modifié, `NULL` pour une suppression ou un rejet |
+| `old_value` | `TEXT` nullable | Ancienne valeur capturée pour une opération corrective |
+| `new_value` | `VARCHAR` | Nouvelle valeur, `NULL` pour une suppression ou un rejet |
+| `status` | `VARCHAR NOT NULL` | `OBSERVED` historique, `APPLIED` ou `REJECTED` |
+| `declared_origin` | `VARCHAR NOT NULL` | Origine déclarée, `UNKNOWN` si inconnue |
+| `reason` | `TEXT` nullable | Motif fourni pour une opération corrective |
+| `rejection_code` | `VARCHAR` nullable | Code court d'un rejet |
+| `rejection_reason` | `TEXT` nullable | Message d'un rejet |
 
-Une ligne représente le changement d'un champ pour une ligne cible, ou
-sa suppression. Une vente insérée produit cinq lignes, une par champ
-journalisé : client, employé, produit, date d'achat et numéro de ticket.
-Seule la nouvelle valeur est journalisée, jamais l'ancienne. Chaque clé
-(table, ligne, champ) est unique : 207 489 lignes pour 207 489 clés.
+Une ligne représente le changement d'un champ pour une ligne cible, sa
+suppression ou le résultat d'une tentative. Une vente insérée produit cinq
+lignes, une par champ journalisé : client, employé, produit, date d'achat et
+numéro de ticket.
+
+Les lignes historiques `OBSERVED` ne contiennent que la nouvelle valeur,
+jamais l'ancienne, et n'ont ni heure ni `operation_id`. Chaque clé (table,
+ligne, champ) y est unique : 207 489 lignes pour 207 489 clés. Les nouvelles
+opérations `APPLIED` ou `REJECTED` sont regroupées par `operation_id` et
+peuvent concerner plusieurs fois le même champ au fil du temps.
 
 Les noms issus du fichier source sont alignés sur le modèle `olap` :
 `Ventes` devient `sales`, `Client` devient `customers`, `CUSTUMER_ID`
@@ -75,11 +89,11 @@ les événements journalisés, pas sur l'intégrité complète de la base.
 
 ## Croisement avec les données
 
-Méthode : pour chaque clé (table, ligne, champ), la dernière valeur
-journalisée est comparée à la table cible par `LEFT JOIN`, pour conserver
-les événements orphelins ; les dates de `new_value` sont comparées en
-`DATE`, les prix en `NUMERIC`. Les requêtes sont dans
-[logs_verifications.sql](../../sql/audit/logs_verifications.sql).
+Méthode : pour les lignes historiques `status = 'OBSERVED'`, pour chaque clé
+(table, ligne, champ), la dernière valeur journalisée est comparée à la
+table cible par `LEFT JOIN`, pour conserver les événements orphelins ; les
+dates de `new_value` sont comparées en `DATE`, les prix en `NUMERIC`. Les
+requêtes sont dans [04_verify_log_anomalies.sql](../../sql/ph2/04_verify_log_anomalies.sql).
 
 | Table / champ | Logs | Résultat |
 | --- | ---: | --- |
@@ -116,9 +130,14 @@ les événements orphelins ; les dates de `new_value` sont comparées en
 
 ## Limites
 
-- Les logs ne couvrent pas l'ensemble des tables : l'audit vérifie les
-  événements journalisés, pas l'intégrité complète de la base.
-- `log_date` ne contient pas d'heure ; l'ordre de chargement `id` sert
-  d'arbitrage.
+- Les lignes historiques ne couvrent pas l'ensemble des tables : l'audit
+  vérifie les événements journalisés, pas l'intégrité complète de la base.
+- Pour les lignes historiques, `log_date` ne contient pas d'heure ;
+  l'ordre de chargement `id` sert d'arbitrage. Les nouvelles opérations
+  disposent de `logged_at`, mais leur couverture reste limitée aux
+  procédures correctives.
 - `raw.employe` est un snapshot antérieur aux mises à jour de mot de
   passe : la divergence des 7 hashs peut s'expliquer par ce décalage.
+- Les lignes `APPLIED` et `REJECTED` ne font pas partie des 207 489 logs
+  historiques. Le journal est décrit dans
+  [les mesures correctives](../../analysis/corrective-measures.md).

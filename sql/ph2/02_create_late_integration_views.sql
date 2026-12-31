@@ -9,10 +9,9 @@
 --   - avant intégration : 39 998 ventes, 275 186,59 € ;
 --   - après intégration : 41 377 ventes, 284 243,88 €.
 --
--- Cible make : create-late-integration-views (appelée aussi par load-olap).
+-- Cible make : load-ph2 (avec 01_load_historical_logs.sql).
 
-DROP SCHEMA IF EXISTS audit CASCADE;
-CREATE SCHEMA audit;
+CREATE SCHEMA IF NOT EXISTS audit;
 
 -- État après intégration : toutes les ventes du modèle olap.
 CREATE OR REPLACE VIEW audit.sales_after_late_integration AS
