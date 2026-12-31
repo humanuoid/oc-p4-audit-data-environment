@@ -39,8 +39,8 @@ make check-ph1   # PH1 : contrôles et chiffre d'affaires
 make load-ph2    # PH2 : logs historiques et audit
 make check-ph2   # PH2 : contrôles des logs et intégration tardive
 make load-ph3    # PH3 : mesures correctives
-make test-ph3    # PH3 : tests annulés avant la fin
 make analyze-ph3 # PH3 : lecture seule des alertes
+make demo-ph3    # PH3 : scénarios de démonstration valides et invalides
 make load-olap   # enchaîne PH1, PH2 et PH3
 make docs        # sert ce wiki sur http://localhost:8000/
 make report-pdf  # génère le rapport d'audit en PDF dans deliverables/

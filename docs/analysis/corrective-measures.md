@@ -25,9 +25,10 @@ globale du ticket, les produits répétés ou la valorisation n'est effectué.
 
 Toutes les modifications des tables `olap.products` et `olap.logs` sont
 regroupées dans l'unique fichier
-[01_apply_corrective_measures.sql](../sql/ph3/01_apply_corrective_measures.sql).
-Les scripts PH1 et PH2 décrivent et chargent l'état de base avant ces
-mesures.
+[01_alter_tables.sql](../sql/ph3/01_alter_tables.sql).
+Les autres fichiers PH3 créent les vues, les triggers et les procédures sans
+modifier les tables. Les scripts PH1 et PH2 décrivent et chargent l'état de
+base avant ces mesures.
 
 ## Journal unique dans olap.logs
 
@@ -83,11 +84,10 @@ aucune règle métier.
 
 ### Ce que le journal permet de vérifier
 
-Le journal constate ce qui a été demandé, accepté ou refusé. Les tests
-vérifient qu'une vente appliquée existe avec ses cinq champs conformes, qu'un
-rejet n'a laissé aucun changement et que la mise à jour d'un prix conserve
-l'ancienne et la nouvelle valeur. La vue `audit.alerts` signale aussi une
-opération `APPLIED` dont la cible est introuvable.
+Le journal constate ce qui a été demandé, accepté ou refusé : une vente
+appliquée existe avec ses cinq champs, un rejet ne laisse aucun changement
+dans la cible et une mise à jour de prix conserve l'ancienne et la nouvelle
+valeur. La vue `audit.alerts` signale les opérations rejetées.
 
 Le journal permet de vérifier la donnée cible sans reconstituer les ventes et
 sans prouver le rafraîchissement du cube OLAP ou de Power BI.
@@ -113,9 +113,9 @@ Une cible absente après un `DELETE` n'est pas une anomalie en soi : c'est
 cohérent avec une suppression réussie. La vue ne signale donc pas l'absence
 en elle-même. Les deux événements historiques sont classés
 `INVALID_IDENTIFIER` parce que leur identifiant fait 33 caractères au lieu
-des 32 attendus, alors que les 56 employés sont toujours présents. Les deux
-identifiants sont rejoués dans les tests de `audit.delete_employee` et
-refusés avec le code `EMPLOYEE_ID_INVALID`.
+des 32 attendus, alors que les 56 employés sont toujours présents. Une
+tentative de suppression avec l'un de ces identifiants est refusée par
+`audit.delete_employee` avec le code `EMPLOYEE_ID_INVALID`.
 
 Les opérations correctives ajoutent la famille `REJECTED_OPERATION` lorsqu'une
 procédure refuse une tentative. Aucune alerte de cette famille n'existe sur
@@ -172,29 +172,36 @@ Les scripts SQL sont rangés par phase et numérotés dans leur ordre de lecture
 
 **PH3, mesures correctives**
 
-- [01_apply_corrective_measures.sql](../sql/ph3/01_apply_corrective_measures.sql) :
-  seul fichier qui modifie `olap.products` et `olap.logs` ; il ajoute les
-  contraintes, les colonnes correctives, les triggers, les procédures et
-  adapte les vues d'audit et d'alertes ;
-- [02_test_corrective_measures.sql](../sql/ph3/02_test_corrective_measures.sql) :
-  tests des contraintes, procédures, triggers, ACID et alertes ;
-- [03_analyze_alerts.sql](../sql/ph3/03_analyze_alerts.sql) : analyse
-  systématique en lecture seule.
+- [01_alter_tables.sql](../sql/ph3/01_alter_tables.sql) : seul fichier qui
+  modifie `olap.products` et `olap.logs` ; contraintes et colonnes correctives ;
+- [02_create_audit_views.sql](../sql/ph3/02_create_audit_views.sql) : vues
+  d'audit historiques et vue unique des alertes ;
+- [03_create_triggers.sql](../sql/ph3/03_create_triggers.sql) : contexte de
+  journalisation, triggers et capture des changements ;
+- [04_update_product_price.sql](../sql/ph3/04_update_product_price.sql),
+  [05_insert_sale.sql](../sql/ph3/05_insert_sale.sql) et
+  [06_delete_employee.sql](../sql/ph3/06_delete_employee.sql) : procédures
+  d'écriture avec validation et journalisation ;
+- [07_analyze_alerts.sql](../sql/ph3/07_analyze_alerts.sql) : analyse
+  systématique en lecture seule ;
+- [08_demo_operations.sql](../sql/ph3/08_demo_operations.sql) : scénarios
+  de démonstration valides et invalides, à jouer sur une base PH3 fraîche.
 
 Commandes principales :
 
 ```bash
 make load-ph1 && make check-ph1   # état PH1
 make load-ph2 && make check-ph2   # état PH2
-make load-ph3 && make test-ph3    # état PH3 et tests
+make load-ph3                     # état PH3
 make analyze-ph3                  # alertes en lecture seule
+make demo-ph3                     # scénarios de démonstration
 make load-olap                    # enchaîne PH1, PH2 et PH3
 ```
 
 `make load-ph1`, `make load-ph2` et `make load-ph3` reconstruisent chacun
 l'état de leur phase depuis `raw`. `make load-olap` reconstruit tout le
 prototype et repart donc des 207 489 lignes historiques. `make reset-audit`
-rejoue `00_reset_audit_schema.sql` puis `01_apply_corrective_measures.sql`
+rejoue `00_reset_audit_schema.sql` puis les six fichiers d'application PH3
 sans supprimer les lignes déjà journalisées dans `olap.logs`.
 
 ## Limites du prototype

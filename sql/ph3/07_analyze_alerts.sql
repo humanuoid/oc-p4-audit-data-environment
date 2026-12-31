@@ -1,6 +1,6 @@
 -- Analyse systématique des alertes historiques et correctives.
 -- Base : poc_olap. Requêtes en lecture seule.
--- Les règles d'alerte sont définies dans sql/ph3/01_apply_corrective_measures.sql.
+-- Les règles d'alerte sont définies dans sql/ph3/02_create_audit_views.sql.
 
 -- 1. Synthèse des alertes par type et par source.
 SELECT

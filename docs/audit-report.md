@@ -291,9 +291,15 @@ sur le prototype, la mesure de leurs impacts et leur présentation aux
   [04_verify_log_anomalies.sql](sql/ph2/04_verify_log_anomalies.sql),
   [05_verify_tickets.sql](sql/ph2/05_verify_tickets.sql),
   [06_analyze_late_integration.sql](sql/ph2/06_analyze_late_integration.sql).
-- PH3, mesures correctives : [01_apply_corrective_measures.sql](sql/ph3/01_apply_corrective_measures.sql),
-  [02_test_corrective_measures.sql](sql/ph3/02_test_corrective_measures.sql),
-  [03_analyze_alerts.sql](sql/ph3/03_analyze_alerts.sql).
+- PH3, mesures correctives :
+  [01_alter_tables.sql](sql/ph3/01_alter_tables.sql),
+  [02_create_audit_views.sql](sql/ph3/02_create_audit_views.sql),
+  [03_create_triggers.sql](sql/ph3/03_create_triggers.sql),
+  [04_update_product_price.sql](sql/ph3/04_update_product_price.sql),
+  [05_insert_sale.sql](sql/ph3/05_insert_sale.sql),
+  [06_delete_employee.sql](sql/ph3/06_delete_employee.sql),
+  [07_analyze_alerts.sql](sql/ph3/07_analyze_alerts.sql),
+  [08_demo_operations.sql](sql/ph3/08_demo_operations.sql).
 
 ### Annexe C. Glossaire
 

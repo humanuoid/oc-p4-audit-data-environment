@@ -5,7 +5,7 @@ DB_USER ?= postgres
 PSQL = docker compose exec -T postgres psql -U "$(DB_USER)" -d "$(DB_NAME)" -v ON_ERROR_STOP=1
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up download create-raw import-raw import create-olap load-ph1 check-ph1 load-ph2 check-ph2 load-ph3 test-ph3 analyze-ph3 reset-audit load-olap slides slides-vendor slides-pdf docs docs-build report-pdf
+.PHONY: help env install up download create-raw import-raw import create-olap load-ph1 check-ph1 load-ph2 check-ph2 load-ph3 analyze-ph3 demo-ph3 reset-audit load-olap slides slides-vendor slides-pdf docs docs-build report-pdf
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -53,17 +53,27 @@ check-ph2: env up ## PH2 : contrôles des logs, des tickets et analyse de l'int�
 	$(PSQL) < sql/ph2/06_analyze_late_integration.sql
 
 load-ph3: load-ph2 ## PH3 : reconstruit PH2 puis applique toutes les mesures correctives
-	$(PSQL) < sql/ph3/01_apply_corrective_measures.sql
-
-test-ph3: env up ## PH3 : teste les mesures correctives dans une sous-transaction annulée
-	$(PSQL) < sql/ph3/02_test_corrective_measures.sql
+	$(PSQL) < sql/ph3/01_alter_tables.sql
+	$(PSQL) < sql/ph3/02_create_audit_views.sql
+	$(PSQL) < sql/ph3/03_create_triggers.sql
+	$(PSQL) < sql/ph3/04_update_product_price.sql
+	$(PSQL) < sql/ph3/05_insert_sale.sql
+	$(PSQL) < sql/ph3/06_delete_employee.sql
 
 analyze-ph3: env up ## PH3 : restitue la vue unique des alertes en lecture seule
-	$(PSQL) < sql/ph3/03_analyze_alerts.sql
+	$(PSQL) < sql/ph3/07_analyze_alerts.sql
+
+demo-ph3: env up ## PH3 : joue les scénarios de démonstration valides et invalides
+	$(PSQL) < sql/ph3/08_demo_operations.sql
 
 reset-audit: env up ## Reconstruit les objets audit et réapplique PH3 sans supprimer olap.logs
 	$(PSQL) < sql/ph1/00_reset_audit_schema.sql
-	$(PSQL) < sql/ph3/01_apply_corrective_measures.sql
+	$(PSQL) < sql/ph3/01_alter_tables.sql
+	$(PSQL) < sql/ph3/02_create_audit_views.sql
+	$(PSQL) < sql/ph3/03_create_triggers.sql
+	$(PSQL) < sql/ph3/04_update_product_price.sql
+	$(PSQL) < sql/ph3/05_insert_sale.sql
+	$(PSQL) < sql/ph3/06_delete_employee.sql
 
 load-olap: load-ph3 ## Reconstruit tout le prototype, de la PH1 à la PH3
 

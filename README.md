@@ -16,11 +16,11 @@ Le pipeline est découpé en trois phases numérotées, rejouables dans l'ordre 
 
 - **PH1, analyse et modèle** : `00_reset_audit_schema.sql` nettoie les objets `audit` d'un état précédent ; `01_create_raw_tables.sql` recrée `raw` ; `02_create_olap_tables.sql` crée le modèle de base ; `03_load_olap_data.sql` charge clients, employés, produits et ventes ; `04_verify_raw_data.sql` et `05_verify_olap_data.sql` contrôlent les données ; `06_query_revenue.sql` rejoue les requêtes de chiffre d'affaires ;
 - **PH2, logs et audit** : `sql/ph2/01_load_historical_logs.sql` charge les logs historiques ; `02_create_late_integration_views.sql` crée les vues avant/après ; `03_verify_historical_logs.sql`, `04_verify_log_anomalies.sql`, `05_verify_tickets.sql` et `06_analyze_late_integration.sql` contrôlent et analysent l'état historique ;
-- **PH3, mesures correctives** : `sql/ph3/01_apply_corrective_measures.sql` est le seul fichier qui modifie les tables `olap.products` et `olap.logs` ; `02_test_corrective_measures.sql` teste les mesures dans une sous-transaction annulée ; `03_analyze_alerts.sql` restitue la vue unique des alertes.
+- **PH3, mesures correctives** : `sql/ph3/01_alter_tables.sql` est le seul fichier qui modifie les tables `olap.products` et `olap.logs` ; `02_create_audit_views.sql` adapte les vues et crée la vue des alertes ; `03_create_triggers.sql` met en place le contexte et les triggers ; `04_update_product_price.sql`, `05_insert_sale.sql` et `06_delete_employee.sql` contiennent les procédures métier ; `07_analyze_alerts.sql` restitue la vue unique des alertes en lecture seule ; `08_demo_operations.sql` joue des scénarios de démonstration valides et invalides.
 
 Les données brutes et leurs constats restent conservés dans `raw`. La documentation détaillée est centralisée dans un wiki local servi par `make docs` sur http://localhost:8000/ : rapport d'audit, analyses organisées selon les phases de la mission et requêtes métier. Elle est écrite dans les fichiers Markdown de `docs/`. Les choix de mise en œuvre et les limites des mesures correctives sont décrits dans [le wiki](docs/analysis/corrective-measures.md).
 
-Les scripts SQL privilégient une lecture explicite : étapes nommées avec `WITH`, conversions avec `CAST`, contrôles de format décomposés et absence d'agrégats `FILTER` ou de `DISTINCT ON`. En PH3, la lecture du contexte de transaction et la journalisation d'un rejet sont regroupées dans des procédures techniques du schéma `audit` ; les triggers et les procédures métier restent les points d'entrée des écritures critiques.
+Les scripts SQL privilégient une lecture directe : une requête par question, des étapes courtes nommées avec `WITH` et des conversions avec `CAST`. En PH3, la lecture du contexte de transaction et la journalisation d'un rejet sont regroupées dans des procédures techniques du schéma `audit` ; les triggers et les procédures métier restent les points d'entrée des écritures critiques.
 
 ## Prérequis
 
@@ -45,8 +45,9 @@ Pour tester les phases séparément, chaque cible de chargement reconstruit l'é
 ```bash
 make load-ph1 && make check-ph1   # état PH1 : données métier, sans logs ni mesures correctives
 make load-ph2 && make check-ph2   # état PH2 : logs historiques et vues d'audit
-make load-ph3 && make test-ph3    # état PH3 : tables modifiées et mesures correctives testées
+make load-ph3                      # état PH3 : tables modifiées et mesures correctives appliquées
 make analyze-ph3                  # lecture seule des alertes
+make demo-ph3                     # scénarios de démonstration valides et invalides
 ```
 
 `make load-ph2` et `make load-ph3` recréent d'abord les phases précédentes. `make load-olap` enchaîne toute la chaîne jusqu'à la PH3. Les commentaires juste au-dessus de chaque requête servent de titre dans DataGrip.
@@ -72,8 +73,8 @@ make check-ph1    # PH1 : contrôles raw, OLAP de base et chiffre d'affaires
 make load-ph2     # PH2 : reconstruit PH1, charge les logs et crée les vues d'audit
 make check-ph2    # PH2 : contrôles des logs, tickets et intégration tardive
 make load-ph3     # PH3 : reconstruit PH2 et applique les mesures correctives
-make test-ph3     # PH3 : teste les mesures dans une sous-transaction annulée
 make analyze-ph3  # PH3 : lecture seule de la vue unique des alertes
+make demo-ph3     # PH3 : joue les scénarios de démonstration valides et invalides
 make load-olap    # reconstruit tout le prototype jusqu'à la PH3
 make reset-audit  # reconstruit les objets audit et réapplique la PH3 sans supprimer olap.logs
 make docs         # sert le wiki de documentation sur http://localhost:8000/
@@ -91,7 +92,7 @@ La configuration locale est dans `.env`, créé depuis `.env.example`. Les varia
 | --- | --- |
 | `sql/ph1/` | PH1 : création raw et OLAP, chargement métier, contrôles et revenus |
 | `sql/ph2/` | PH2 : chargement des logs, vues et analyses de l'intégration tardive |
-| `sql/ph3/` | PH3 : modifications des tables, mesures correctives, tests et alertes |
+| `sql/ph3/` | PH3 : modifications des tables, vues, triggers, procédures et alertes |
 | `src/ingestion/` | Téléchargement des sources et import dans `raw` |
 | `src/report/` | Export PDF du rapport d'audit depuis `docs/audit-report.md` |
 | `docs/` | Analyses, schémas et résultats |

@@ -36,31 +36,6 @@ clients_charges AS (
         registration_date
     FROM olap.customers
 ),
--- Lignes de raw absentes de olap.
-clients_absents AS (
-    SELECT id, registration_date
-    FROM clients_attendus
-    EXCEPT ALL
-    SELECT id, registration_date
-    FROM clients_charges
-),
--- Lignes de olap absentes de raw.
-clients_en_trop AS (
-    SELECT id, registration_date
-    FROM clients_charges
-    EXCEPT ALL
-    SELECT id, registration_date
-    FROM clients_attendus
-),
-clients_controle AS (
-    SELECT
-        'raw.clients' AS table_raw,
-        'olap.customers' AS table_olap,
-        (SELECT COUNT(*) FROM clients_attendus) AS lignes_raw,
-        (SELECT COUNT(*) FROM clients_charges) AS lignes_olap,
-        (SELECT COUNT(*) FROM clients_absents) AS lignes_raw_absentes_olap,
-        (SELECT COUNT(*) FROM clients_en_trop) AS lignes_olap_en_trop
-),
 
 -- Employés : le pseudonyme est généré au chargement, donc seules les données
 -- issues de raw.employe (id et date de début) sont comparées.
@@ -76,32 +51,8 @@ employes_charges AS (
         start_date
     FROM olap.employees
 ),
-employes_absents AS (
-    SELECT id, start_date
-    FROM employes_attendus
-    EXCEPT ALL
-    SELECT id, start_date
-    FROM employes_charges
-),
-employes_en_trop AS (
-    SELECT id, start_date
-    FROM employes_charges
-    EXCEPT ALL
-    SELECT id, start_date
-    FROM employes_attendus
-),
-employes_controle AS (
-    SELECT
-        'raw.employe' AS table_raw,
-        'olap.employees' AS table_olap,
-        (SELECT COUNT(*) FROM employes_attendus) AS lignes_raw,
-        (SELECT COUNT(*) FROM employes_charges) AS lignes_olap,
-        (SELECT COUNT(*) FROM employes_absents) AS lignes_raw_absentes_olap,
-        (SELECT COUNT(*) FROM employes_en_trop) AS lignes_olap_en_trop
-),
 
 -- Produits : le prix texte de raw.produits est converti en nombre dans olap.
--- Le CAST en NUMERIC est nécessaire pour comparer ce texte au nombre chargé.
 produits_attendus AS (
     SELECT
         "EAN" AS ean,
@@ -120,32 +71,8 @@ produits_charges AS (
         price
     FROM olap.products
 ),
-produits_absents AS (
-    SELECT ean, name, category, department, price
-    FROM produits_attendus
-    EXCEPT ALL
-    SELECT ean, name, category, department, price
-    FROM produits_charges
-),
-produits_en_trop AS (
-    SELECT ean, name, category, department, price
-    FROM produits_charges
-    EXCEPT ALL
-    SELECT ean, name, category, department, price
-    FROM produits_attendus
-),
-produits_controle AS (
-    SELECT
-        'raw.produits' AS table_raw,
-        'olap.products' AS table_olap,
-        (SELECT COUNT(*) FROM produits_attendus) AS lignes_raw,
-        (SELECT COUNT(*) FROM produits_charges) AS lignes_olap,
-        (SELECT COUNT(*) FROM produits_absents) AS lignes_raw_absentes_olap,
-        (SELECT COUNT(*) FROM produits_en_trop) AS lignes_olap_en_trop
-),
 
 -- Ventes : lignes attendues dans olap.sales à partir de raw.vente_detail.
--- Le ticket_number est comparé tel quel, partage entre clients compris.
 ventes_attendues AS (
     SELECT
         "ID_BDD" AS id,
@@ -166,91 +93,128 @@ ventes_chargees AS (
         ticket_number
     FROM olap.sales
 ),
-ventes_absentes AS (
-    SELECT
-        id,
-        customer_id,
-        employee_id,
-        ean,
-        purchase_date,
-        ticket_number
-    FROM ventes_attendues
-    EXCEPT ALL
-    SELECT
-        id,
-        customer_id,
-        employee_id,
-        ean,
-        purchase_date,
-        ticket_number
-    FROM ventes_chargees
-),
-ventes_en_trop AS (
-    SELECT
-        id,
-        customer_id,
-        employee_id,
-        ean,
-        purchase_date,
-        ticket_number
-    FROM ventes_chargees
-    EXCEPT ALL
-    SELECT
-        id,
-        customer_id,
-        employee_id,
-        ean,
-        purchase_date,
-        ticket_number
-    FROM ventes_attendues
-),
-ventes_controle AS (
-    SELECT
-        'raw.vente_detail' AS table_raw,
-        'olap.sales' AS table_olap,
-        (SELECT COUNT(*) FROM ventes_attendues) AS lignes_raw,
-        (SELECT COUNT(*) FROM ventes_chargees) AS lignes_olap,
-        (SELECT COUNT(*) FROM ventes_absentes) AS lignes_raw_absentes_olap,
-        (SELECT COUNT(*) FROM ventes_en_trop) AS lignes_olap_en_trop
-),
 
 -- Synthèse des écarts pour chaque table reprise dans olap.
 controles AS (
     SELECT
-        table_raw,
-        table_olap,
-        lignes_raw,
-        lignes_olap,
-        lignes_raw_absentes_olap,
-        lignes_olap_en_trop
-    FROM clients_controle
+        'raw.clients' AS table_raw,
+        'olap.customers' AS table_olap,
+        (SELECT COUNT(*) FROM clients_attendus) AS lignes_raw,
+        (SELECT COUNT(*) FROM clients_charges) AS lignes_olap,
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT id, registration_date FROM clients_attendus
+                EXCEPT ALL
+                SELECT id, registration_date FROM clients_charges
+            ) AS ecart
+        ) AS lignes_raw_absentes_olap,
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT id, registration_date FROM clients_charges
+                EXCEPT ALL
+                SELECT id, registration_date FROM clients_attendus
+            ) AS ecart
+        ) AS lignes_olap_en_trop
     UNION ALL
     SELECT
-        table_raw,
-        table_olap,
-        lignes_raw,
-        lignes_olap,
-        lignes_raw_absentes_olap,
-        lignes_olap_en_trop
-    FROM employes_controle
+        'raw.employe',
+        'olap.employees',
+        (SELECT COUNT(*) FROM employes_attendus),
+        (SELECT COUNT(*) FROM employes_charges),
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT id, start_date FROM employes_attendus
+                EXCEPT ALL
+                SELECT id, start_date FROM employes_charges
+            ) AS ecart
+        ),
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT id, start_date FROM employes_charges
+                EXCEPT ALL
+                SELECT id, start_date FROM employes_attendus
+            ) AS ecart
+        )
     UNION ALL
     SELECT
-        table_raw,
-        table_olap,
-        lignes_raw,
-        lignes_olap,
-        lignes_raw_absentes_olap,
-        lignes_olap_en_trop
-    FROM produits_controle
+        'raw.produits',
+        'olap.products',
+        (SELECT COUNT(*) FROM produits_attendus),
+        (SELECT COUNT(*) FROM produits_charges),
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT ean, name, category, department, price
+                FROM produits_attendus
+                EXCEPT ALL
+                SELECT ean, name, category, department, price
+                FROM produits_charges
+            ) AS ecart
+        ),
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT ean, name, category, department, price
+                FROM produits_charges
+                EXCEPT ALL
+                SELECT ean, name, category, department, price
+                FROM produits_attendus
+            ) AS ecart
+        )
     UNION ALL
     SELECT
-        table_raw,
-        table_olap,
-        lignes_raw,
-        lignes_olap,
-        lignes_raw_absentes_olap,
-        lignes_olap_en_trop
-    FROM ventes_controle
+        'raw.vente_detail',
+        'olap.sales',
+        (SELECT COUNT(*) FROM ventes_attendues),
+        (SELECT COUNT(*) FROM ventes_chargees),
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT
+                    id,
+                    customer_id,
+                    employee_id,
+                    ean,
+                    purchase_date,
+                    ticket_number
+                FROM ventes_attendues
+                EXCEPT ALL
+                SELECT
+                    id,
+                    customer_id,
+                    employee_id,
+                    ean,
+                    purchase_date,
+                    ticket_number
+                FROM ventes_chargees
+            ) AS ecart
+        ),
+        (
+            SELECT COUNT(*)
+            FROM (
+                SELECT
+                    id,
+                    customer_id,
+                    employee_id,
+                    ean,
+                    purchase_date,
+                    ticket_number
+                FROM ventes_chargees
+                EXCEPT ALL
+                SELECT
+                    id,
+                    customer_id,
+                    employee_id,
+                    ean,
+                    purchase_date,
+                    ticket_number
+                FROM ventes_attendues
+            ) AS ecart
+        )
 )
 
 SELECT

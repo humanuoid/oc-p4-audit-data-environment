@@ -50,7 +50,7 @@ l'extraction sans la modifier. Généré depuis la source Mermaid
   [02_create_late_integration_views.sql](../../sql/ph2/02_create_late_integration_views.sql).
   Les mesures PH3 adaptent ces vues pour qu'elles restent limitées aux lignes
   historiques `OBSERVED`, et définissent la vue unique d'alerte dans
-  [01_apply_corrective_measures.sql](../../sql/ph3/01_apply_corrective_measures.sql).
+  [02_create_audit_views.sql](../../sql/ph3/02_create_audit_views.sql).
   Il ne contient aucune table : le journal reste dans `olap.logs`.
   `make reset-audit` recrée les objets du schéma `audit` sans modifier
   `olap.logs` ; seules les cibles de reconstruction `load-ph1` à `load-ph3`

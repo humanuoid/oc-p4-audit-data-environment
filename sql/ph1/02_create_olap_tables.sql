@@ -55,7 +55,7 @@ CREATE TABLE olap.sales (
 -- Logs : une ligne par champ modifié, reprise du classeur Logs.xlsx.
 -- row_id identifie la ligne concernée dans la table désignée par
 -- target_table. field_name et new_value sont NULL pour les suppressions.
--- Les colonnes correctives sont ajoutées par sql/ph3/01_apply_corrective_measures.sql.
+-- Les colonnes correctives sont ajoutées par sql/ph3/01_alter_tables.sql.
 CREATE TABLE olap.logs (
     id BIGINT GENERATED ALWAYS AS IDENTITY,
     user_id VARCHAR NOT NULL,
