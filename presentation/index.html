@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AUDIT : Erreur sur le Cube OLAP</title>
+    <title>AUDIT : Erreur sur le cube OLAP</title>
     <meta
       name="description"
       content="Support de présentation reveal.js de l'audit de l'environnement de données"
@@ -32,7 +32,7 @@
           </svg>
           <div class="cover-block">
             <h1 class="cover-title">
-              AUDIT :<br />Erreur sur le Cube OLAP
+              AUDIT :<br />Erreur sur le cube OLAP
             </h1>
             <p class="cover-subtitle">
               <strong>Data Engineering</strong> · Audit de l'environnement de données<br />
@@ -117,6 +117,9 @@
               Pour répondre à cet incident, la mission découpe le travail en
               trois chantiers. Trois questions, dans l'ordre : qu'avons-nous
               ? que s'est-il passé ? comment éviter que cela se reproduise ?
+              Ce sont les trois phases de la mission, notées PH1, PH2 et PH3
+              dans la documentation : cette notation sert dans tout le
+              dossier.
             </p>
             <p>
               Première question : qu'avons-nous ? Auditer l'architecture et
@@ -246,7 +249,7 @@
                     source de tout le système.
                   </li>
                   <li>
-                    <strong>Cube OLAP</strong> : Azure Analysis Services,
+                    <strong>cube OLAP</strong> : Azure Analysis Services,
                     alimenté par la base.
                   </li>
                   <li>
@@ -341,6 +344,11 @@
                       <td class="num">2 297</td>
                     </tr>
                     <tr>
+                      <td>Calendrier</td>
+                      <td>aucune (non reprise)</td>
+                      <td class="num">1 999</td>
+                    </tr>
+                    <tr>
                       <td>Employé</td>
                       <td><code>employees</code></td>
                       <td class="num">56</td>
@@ -348,12 +356,12 @@
                   </tbody>
                 </table>
                 <p class="scope-note" style="margin-top: 16px; font-size: 17px">
-                  63 769 lignes au total. La feuille Calendrier (1 999 dates)
-                  devient les colonnes de dates du modèle, pas une table.
+                  63 769 lignes au total. La feuille Calendrier n'est pas
+                  reprise : elle ne servait qu'à la conversion des dates.
                   Données nominatives dans la feuille Employé : le prototype
-                  les protège. À qualifier dès la phase 1 : 419 numéros de
-                  ticket associés à plusieurs clients (maximum 4) et 16 groupes
-                  client-ticket-produit répétés (32 lignes).
+                  les protège. À qualifier dès la PH1 de la mission : 419
+                  numéros de ticket associés à plusieurs clients (maximum 4)
+                  et 16 groupes client-ticket-produit répétés (32 lignes).
                 </p>
               </div>
               <div>
@@ -423,9 +431,11 @@
               Le schéma, maintenant : la table des ventes est au cœur du
               dispositif : chaque vente relie un client, un employé, un
               produit et une date. Toutes les clés correspondent : chaque
-              vente pointe vers des lignes qui existent réellement. En
-              revanche, aucune table ticket n'est fournie dans l'extraction,
-              et sales ne porte ni quantité ni montant.
+              vente pointe vers des lignes qui existent réellement. La
+              feuille Calendrier, elle, n'est pas reprise : elle ne servait
+              qu'à la conversion des dates. En revanche, aucune table
+              ticket n'est fournie dans l'extraction, et sales ne porte ni
+              quantité ni montant.
             </p>
             <p>
               Une nuance sur les tickets : le numéro de ticket n'est pas
@@ -588,9 +598,10 @@ JOIN olap.products
     ON products.ean = sales.ean
 WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
             <p class="scope-note" style="margin-top: 14px">
-              État initial, avant l'analyse des logs. CA = somme des prix des
-              produits : la vente ne comporte ni quantité ni montant.
-              L'extraction ne contient qu'une seule date d'achat.
+              État initial : l'extraction telle que fournie, avant l'analyse
+              des logs. CA = somme des prix des produits : la vente ne
+              comporte ni quantité ni montant. L'extraction ne contient
+              qu'une seule date d'achat.
             </p>
           </div>
           <aside class="notes">
@@ -603,7 +614,11 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
               tardivement le 15 août, mais qu'elles complètent des couples
               client-ticket du 14 août : leur montant de 9 057,29 euros reste donc dans le
               chiffre du 14 août. Avant cette intégration, le 14 août était
-              à 275 186,59 euros.
+              à 275 186,59 euros. Un mot de vocabulaire pour la suite :
+              « état initial » désigne l'extraction telle que fournie, avant
+              l'analyse des logs ; « avant intégration » désignera, avec
+              les logs, l'état du 14 août reconstitué sans les 1 379 lignes
+              insérées le 15.
             </p>
             <p>
               On lit la requête simplement : on part des ventes du 14 août,
@@ -757,7 +772,10 @@ LIMIT 10;</code></pre>
                 </table>
               </div>
               <div class="col-narrow" style="flex-basis: 43%">
-                <pre style="font-size: 15px"><code class="language-sql">SELECT
+                <pre style="font-size: 15px"><code class="language-sql">-- Extrait : CTE chiffre_affaires_employe et
+-- chiffre_affaires_total définies dans
+-- revenue_queries.sql
+SELECT
     employees.pseudonym,
     ca_e.chiffre_affaires,
     ROUND(ca_e.chiffre_affaires * 100
@@ -787,10 +805,12 @@ ORDER BY ca_e.chiffre_affaires DESC,
             </p>
             <p>
               La requête procède en deux temps, comme le suggère l'extrait
-              à l'écran : d'abord le chiffre du jour (le total), puis
-              le chiffre par employé ; la part est le rapport entre les
-              deux. La requête complète est livrée avec le dossier du
-              projet.
+              à l'écran : d'abord le total du jour (CTE
+              chiffre_affaires_total), puis le chiffre par employé (CTE
+              chiffre_affaires_employe) ; la part est le rapport entre les
+              deux. L'extrait seul ne s'exécute pas : la requête complète,
+              avec les définitions des CTE, est livrée dans
+              revenue_queries.sql.
             </p>
             <p>
               Même limite que pour les deux questions précédentes :
@@ -855,9 +875,10 @@ ORDER BY ca_e.chiffre_affaires DESC,
                 <p class="scope-note" style="margin-top: 10px; font-size: 15px">
                   Une ligne = un événement : le changement d'<em>un</em> champ
                   pour une ligne cible, ou sa suppression. Une vente insérée
-                  produit 5 lignes ; l'ancienne valeur n'est jamais journalisée.
-                  <code>id</code> est un identifiant technique généré, absent
-                  du fichier source.
+                  produit 5 lignes, une par champ : client, employé, produit,
+                  date d'achat, ticket. L'ancienne valeur n'est jamais
+                  journalisée. <code>id</code> est un identifiant technique
+                  généré, absent du fichier source.
                 </p>
               </div>
               <div>
@@ -893,7 +914,7 @@ ORDER BY action, target_table;</code></pre>
                     </tr>
                     <tr>
                       <td><code>DELETE</code></td>
-                      <td>2 employés</td>
+                      <td>2 identifiants invalides</td>
                       <td class="num">2</td>
                     </tr>
                     <tr class="best">
@@ -925,8 +946,9 @@ ORDER BY action, target_table;</code></pre>
             <p>
               Point clé pour la suite : une ligne de log ne décrit pas
               une vente entière, mais un seul champ d'une ligne.
-              Insérer une vente = cinq lignes de log, une par champ.
-              D'où le volume : 41 377 ventes × 5 champs, plus 20
+              Insérer une vente = cinq lignes de log, une par champ :
+              client, employé, produit, date d'achat et numéro de
+              ticket. D'où le volume : 41 377 ventes × 5 champs, plus 20
               clients, 582 mises à jour et 2 suppressions. À retenir :
               seule la nouvelle valeur est notée, jamais l'ancienne.
             </p>
@@ -1007,8 +1029,8 @@ ORDER BY action, target_table;</code></pre>
                       <td>Employés</td>
                       <td class="num">9</td>
                       <td>
-                        2 suppressions invalides, 7 mots de passe mis à
-                        jour
+                        2 tentatives de suppression invalides, 7 mots de
+                        passe mis à jour
                       </td>
                     </tr>
                     <tr>
@@ -1073,9 +1095,9 @@ FROM audit.late_integration_sales;</code></pre>
               client-ticket-produit répétés, soit 32 lignes. Pour les prix,
               136 valeurs journalisées entre 45 292 et 45 639 ressemblent à
               des dates Excel, sans que l'on sache encore laquelle des deux
-              tables fait référence. Deux suppressions d'employés visent des
-              identifiants invalides de 33 caractères, alors que les 56
-              employés sont toujours présents. Sept mots de passe ont été mis
+              tables fait référence. Deux tentatives de suppression visent
+              des identifiants invalides de 33 caractères, absents du
+              référentiel ; les 56 employés sont toujours présents. Sept mots de passe ont été mis
               à jour ; le prototype ne garde pas les mots de passe. Enfin, un
               auteur inconnu de 33 caractères, avec un « z », signe 207 469 des
               207 489 lignes.
@@ -1121,7 +1143,7 @@ FROM audit.late_integration_sales;</code></pre>
           <div class="s-body">
             <div class="cols">
               <div class="placeholder">
-                <span class="todo-tag">À compléter (phase 3 : recommandations)</span>
+                <span class="todo-tag">À compléter (PH3 : recommandations)</span>
                 <p class="placeholder-title">Actions correctives</p>
                 <ul>
                   <li>Clés étrangères et contraintes d'intégrité</li>
@@ -1153,7 +1175,7 @@ FROM audit.late_integration_sales;</code></pre>
             </div>
           </div>
           <aside class="notes">
-            La colonne Actions sera finalisée en phase 3 à partir des constats
+            La colonne Actions sera finalisée en PH3 à partir des constats
             d'audit et des questions à trancher avec le métier ; la colonne
             Prototype montre déjà la démarche : prouver chaque mesure sur le
             POC avant de la recommander à l'entreprise.
@@ -1171,7 +1193,7 @@ FROM audit.late_integration_sales;</code></pre>
           <header class="s-header">
             <p class="kicker">Recommandations pour l'entreprise</p>
             <h2 class="s-title">
-              Avantages et inconvénients de la solution
+              Avantages et inconvénients des mesures correctives
             </h2>
           </header>
           <div class="s-body">
@@ -1194,13 +1216,13 @@ FROM audit.late_integration_sales;</code></pre>
               </div>
             </div>
             <p class="scope-note" style="margin-top: 20px">
-              Points à ajuster en phase 3, à partir des constats d'audit et des
+              Points à ajuster en PH3, à partir des constats d'audit et des
               questions à trancher avec le métier.
             </p>
           </div>
           <aside class="notes">
             La trame prévoit deux colonnes avantages / inconvénients. Les
-            arguments seront figés en phase 3, une fois les constats qualifiés
+            arguments seront figés en PH3, une fois les constats qualifiés
             et les mesures correctives choisies.
           </aside>
         </section>
@@ -1220,7 +1242,7 @@ FROM audit.late_integration_sales;</code></pre>
             </h2>
           </header>
           <div class="s-body">
-            <span class="todo-tag">À compléter (phase 3 : recommandations)</span>
+            <span class="todo-tag">À compléter (PH3 : recommandations)</span>
             <div class="grid2" style="grid-template-columns: 1fr 1fr">
               <div class="placeholder">
                 <p class="placeholder-title">Équipe Data Analyse</p>
@@ -1267,7 +1289,7 @@ FROM audit.late_integration_sales;</code></pre>
             </h2>
           </header>
           <div class="s-body">
-            <span class="todo-tag">À compléter (phase 3 : recommandations)</span>
+            <span class="todo-tag">À compléter (PH3 : recommandations)</span>
             <div class="timeline" style="margin-top: 26px">
               <div class="phase">
                 <h3>Phase 1 : Mesures immédiates</h3>
@@ -1292,7 +1314,7 @@ FROM audit.late_integration_sales;</code></pre>
           </div>
           <aside class="notes">
             Trame de planning indicative ; les durées, les priorités et le
-            chiffrage seront précisés en phase 3, à partir des constats
+            chiffrage seront précisés en PH3, à partir des constats
             d'audit et des questions à trancher avec le métier.
           </aside>
         </section>
@@ -1360,9 +1382,9 @@ FROM audit.late_integration_sales;</code></pre>
             constats restent à qualifier avec le métier : 419 numéros de ticket
             associés à plusieurs clients et 16 groupes client-ticket-produit
             répétés, présents avant et après l'intégration. Les logs montrent
-            aussi 136 prix divergents, 2 suppressions d'employés avec
+            aussi 136 prix divergents, 2 tentatives de suppression avec
             identifiant invalide et 1 auteur inconnu. Restent les
-            recommandations, qui compléteront ce support en phase 3.
+            recommandations, qui compléteront ce support en PH3.
           </aside>
         </section>
       </div>

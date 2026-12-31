@@ -39,7 +39,8 @@ sont justifiés par
 | `new_value` | `VARCHAR` | Nouvelle valeur, `NULL` pour une suppression |
 
 Une ligne représente le changement d'un champ pour une ligne cible, ou
-sa suppression : une vente insérée produit cinq lignes, une par champ.
+sa suppression. Une vente insérée produit cinq lignes, une par champ
+journalisé : client, employé, produit, date d'achat et numéro de ticket.
 Seule la nouvelle valeur est journalisée, jamais l'ancienne. Chaque clé
 (table, ligne, champ) est unique : 207 489 lignes pour 207 489 clés.
 

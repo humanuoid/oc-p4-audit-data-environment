@@ -26,8 +26,8 @@ suivants :
   cinq champs, mais seulement une partie des autres tables ; ils ne
   conservent ni l'ancienne valeur ni l'heure.
 - **Points à qualifier.** 419 numéros de ticket partagés, 16 groupes de
-  produits répétés, 136 prix divergents, 2 suppressions invalides,
-  7 mises à jour de mot de passe et 1 auteur inconnu.
+  produits répétés, 136 prix divergents, 2 tentatives de suppression
+  invalides, 7 mises à jour de mot de passe et 1 auteur inconnu.
 
 Les recommandations renforcent la validation des écritures, la traçabilité
 des modifications et la détection des anomalies. Les décisions métier sur
@@ -39,8 +39,10 @@ dernières mesures.
 ### 2.1 Contexte
 
 Une erreur a été constatée sur le cube OLAP utilisé par l'équipe Data
-Analyse. Le cube alimente les tableaux de bord Power BI. L'audit vérifie
-l'architecture, les données et les logs avant de formuler des
+Analyse. Le cube alimente les tableaux de bord Power BI, où le chiffre
+d'affaires du 14 août 2024 a été observé successivement à 275 186,59 €
+puis à 284 243,88 € : c'est le symptôme initial de l'audit. L'audit
+vérifie l'architecture, les données et les logs avant de formuler des
 recommandations.
 
 ### 2.2 Objectifs
@@ -89,9 +91,9 @@ données brutes et les logs restent inchangés dans `raw`.
 ### 3.3 Processus de journalisation
 
 Une ligne de log décrit le changement d'un champ pour une ligne cible, ou
-la suppression d'une ligne. Une insertion de vente produit cinq lignes. Le
-journal conserve l'auteur, la date, l'action, la table, la ligne, le champ
-et la nouvelle valeur. Seule la nouvelle valeur est journalisée, la date ne
+la suppression d'une ligne. Une insertion de vente produit cinq lignes,
+une par champ journalisé. Le journal conserve l'auteur, la date,
+l'action, la table, la ligne, le champ et la nouvelle valeur. Seule la nouvelle valeur est journalisée, la date ne
 comporte pas d'heure et la couverture des tables est partielle.
 
 ## 4. Constats de l'audit
@@ -120,7 +122,8 @@ comporte pas d'heure et la couverture des tables est partielle.
   Le constat est présent avant et après l'intégration tardive. Sans colonne
   quantité, ces lignes peuvent représenter plusieurs unités ou des doublons.
 - **C5. Journalisation partielle et sans historique complet.** Les logs
-  couvrent 100 % des ventes sur leurs cinq champs, mais seulement une partie
+  couvrent 100 % des ventes sur leurs cinq champs (client, employé,
+  produit, date d'achat et numéro de ticket), mais seulement une partie
   des autres tables : 20 dates d'inscription clients, 575 prix et
   9 événements employés. Ils ne conservent que la nouvelle valeur, sans
   heure, et l'état antérieur d'un champ modifié n'est pas reconstituable.
@@ -128,7 +131,7 @@ comporte pas d'heure et la couverture des tables est partielle.
   champ).
 - **C6. Anomalies ciblées dans les logs.** 136 prix divergent sur
   575 mises à jour, avec des valeurs de 45 292 à 45 639 proches de numéros
-  de série de dates Excel. Deux suppressions d'employés visent des
+  de série de dates Excel. Deux tentatives de suppression visent des
   identifiants de 33 caractères absents du référentiel ; les 56 employés
   sont toujours présents. Sept mises à jour de mot de passe diffèrent du
   snapshot brut et le champ n'existe pas dans `olap.employees`. Enfin, un
@@ -139,8 +142,8 @@ comporte pas d'heure et la couverture des tables est partielle.
 
 ### 5.1 Écarts observés et éléments établis
 
-Les volumes et les valeurs sont conservés entre l'extraction, le modèle
-OLAP et les logs. Les 1 379 ventes tardives expliquent l'écart de chiffre
+Les volumes et les valeurs des ventes sont conservés entre l'extraction,
+le modèle OLAP et les logs. Les 1 379 ventes tardives expliquent l'écart de chiffre
 d'affaires de façon cohérente. Les constats C3 et C4 préexistent à cette
 intégration et ne sont pas créés par elle. Les résultats de chiffre
 d'affaires ne sont pas affectés par les tickets partagés : les regroupements
@@ -167,7 +170,7 @@ est de 275 186,59 € avant intégration tardive et de 284 243,88 € après.
 | Tickets | 419 numéros partagés ; aucune table ticket | Numéro réutilisé entre clients ou écart d'unicité |
 | Produits répétés | 16 groupes, 32 lignes, aucune colonne quantité | Plusieurs unités ou doublons |
 | Prix divergents | 136 valeurs entre 45 292 et 45 639, proches de dates Excel | Erreur de journalisation ou de conversion ; valeur de référence non établie |
-| Employés | 2 suppressions invalides, 7 mots de passe modifiés, 1 auteur inconnu | Erreur de saisie, autre système, autre canal ou compte de service |
+| Employés | 2 tentatives de suppression invalides, 7 mots de passe modifiés, 1 auteur inconnu | Erreur de saisie, autre système, autre canal ou compte de service |
 
 ### 5.4 Limites de lecture
 
