@@ -10,10 +10,6 @@
 -- cette règle est une hypothèse cohérente avec le rattachement au couple
 -- client-ticket, à confirmer avec le métier.
 
--- ============================================================
--- 1. ÉTATS AVANT ET APRÈS PAR DATE
--- ============================================================
-
 -- 1. État avant intégration par date d'achat
 SELECT
     sales.purchase_date,
@@ -35,10 +31,6 @@ JOIN olap.products AS products
     ON products.ean = sales.ean
 GROUP BY sales.purchase_date
 ORDER BY sales.purchase_date;
-
--- ============================================================
--- 2. RAPPROCHEMENT GLOBAL ET LIGNE À LIGNE
--- ============================================================
 
 -- 3. Rapprochement global avant/après en ventes et chiffre d'affaires
 WITH avant AS (
@@ -78,10 +70,6 @@ SELECT
     COUNT(*) FILTER (WHERE other_fields_changed) AS autres_champs_modifies
 FROM audit.late_integration_impact;
 
--- ============================================================
--- 3. PREUVES PAR LE COUPLE CLIENT-TICKET
--- ============================================================
-
 -- 5. Rattachement des lignes tardives aux couples client-ticket existants
 SELECT
     COUNT(*) AS lignes_tardives,
@@ -106,10 +94,6 @@ FROM audit.late_integration_impact AS impact
 JOIN olap.products AS products
     ON products.ean = impact.ean
 WHERE impact.integrated_late;
-
--- ============================================================
--- 4. CONSTATS À QUALIFIER, AVANT ET APRÈS
--- ============================================================
 
 -- 7. Numéros de ticket associés à plusieurs clients avant et après intégration
 WITH avant AS (

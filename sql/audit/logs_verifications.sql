@@ -9,10 +9,6 @@
 -- Les user_id sont contrôlés dans olap_verifications.sql.
 -- hash_mdp est contrôlé dans raw.employe car absent de olap.employees.
 
--- ============================================================
--- 1. CLÉS, GRANULARITÉ ET COUVERTURE
--- ============================================================
-
 -- Explication : INSERT et UPDATE renseignent field_name et new_value ;
 -- DELETE porte sur la ligne entière et laisse ces colonnes NULL.
 
@@ -53,10 +49,6 @@ FROM (
 ) AS t (table_cible, lignes_table)
 ORDER BY t.table_cible;
 
--- ============================================================
--- 2. CLIENTS
--- ============================================================
-
 -- 4. Dates d'inscription des clients comparées aux logs
 WITH derniers_logs AS (
     SELECT DISTINCT ON (row_id)
@@ -78,10 +70,6 @@ SELECT
 FROM derniers_logs AS l
 LEFT JOIN olap.customers AS c
     ON c.id = l.row_id;
-
--- ============================================================
--- 3. PRODUITS
--- ============================================================
 
 -- 5. Synthèse des prix produits comparés aux logs
 WITH derniers_logs AS (
@@ -139,10 +127,6 @@ LEFT JOIN olap.products AS p
 WHERE p.ean IS NULL
    OR p.price <> CAST(l.new_value AS NUMERIC)
 ORDER BY l.id;
-
--- ============================================================
--- 4. VENTES
--- ============================================================
 
 -- 7. Conformité des ventes aux logs sur les cinq champs
 WITH derniers_champs AS (
@@ -222,10 +206,6 @@ SELECT
         FROM ventes_logs
     ) AS couples_client_ticket_distincts
 FROM tickets;
-
--- ============================================================
--- 5. EMPLOYÉS
--- ============================================================
 
 -- Explication : hash_mdp est absent de olap.employees. Les hashs journalisés
 -- sont comparés au snapshot de raw.employe.

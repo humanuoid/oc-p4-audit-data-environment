@@ -1,4 +1,4 @@
-site_name: P4 — Audit d'un environnement de données
+site_name: "P4 : Audit d'un environnement de données"
 site_description: >-
   Wiki de l'audit des données SuperSmartMarket : architecture existante,
   extraction à plat, prototype OLAP, analyses et requêtes métier.
@@ -44,19 +44,19 @@ plugins:
   - search:
       lang: fr
 
+extra_css:
+  - stylesheets/extra.css
+
 nav:
   - Accueil: index.md
   - Rapport de synthèse: audit-report.md
-  - Journal de l'enquête: journal.md
-  - Architecture:
+  - "PH1 : Auditer l'architecture et les données":
       - Architecture de l'entreprise: architecture/current-architecture.md
-  - Données:
       - Extraction à plat: data/raw/raw-data.md
       - Schéma relationnel OLAP: data/olap/olap-schema.md
+      - Chiffre d'affaires du 14 août: queries/revenue.md
+  - "PH2 : Analyser les logs":
       - Logs de la base: data/logs/logs-analysis.md
-  - Analyses:
       - Intégration tardive du 15 août: analysis/late-integration.md
       - Tickets et produits répétés: analysis/ticket-uniqueness.md
-  - Requêtes métier:
-      - Chiffre d'affaires du 14 août: queries/revenue.md
-  - À propos de cette documentation: documentation.md
+  - Pistes d'amélioration: improvement-ideas.md

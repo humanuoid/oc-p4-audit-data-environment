@@ -1,0 +1,6 @@
+/* Centre les schémas et figures du contenu du wiki. */
+.md-typeset img {
+    display: block;
+    margin-inline: auto;
+    max-width: 100%;
+}

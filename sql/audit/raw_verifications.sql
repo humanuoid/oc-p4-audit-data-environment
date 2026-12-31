@@ -5,10 +5,6 @@
 -- Les chiffres propres aux logs sont justifiés par olap_verifications.sql
 -- et logs_verifications.sql.
 
--- ============================================================
--- 1. STRUCTURE ET VOLUMÉTRIE
--- ============================================================
-
 -- Nombre de colonnes par table
 SELECT
     table_name,
@@ -50,10 +46,6 @@ SELECT
     SUM(lignes) OVER () AS total_lignes
 FROM volumes
 ORDER BY table_name;
-
--- ============================================================
--- 2. CALENDRIER
--- ============================================================
 
 -- Explication : Excel compte les jours depuis le 1900-01-01, mais considère
 -- à tort 1900 comme une année bissextile et insère un faux 29 février 1900.
@@ -111,10 +103,6 @@ SELECT
     MAX(LENGTH("trimestre")) AS trimestre_longueur_max
 FROM calendrier;
 
--- ============================================================
--- 3. CLIENTS
--- ============================================================
-
 -- Identifiants clients : unicité, longueur et format
 SELECT
     COUNT(*) AS clients,
@@ -123,10 +111,6 @@ SELECT
     MAX(LENGTH("CUSTUMER_ID")) AS longueur_max,
     COUNT(*) FILTER (WHERE "CUSTUMER_ID" ~ '^CUST-[A-Z0-9]{12}$') AS ids_format_cust
 FROM raw.clients;
-
--- ============================================================
--- 4. EMPLOYÉ
--- ============================================================
 
 -- Identifiants, logins, emails, formats et longueurs
 SELECT
@@ -158,10 +142,6 @@ SELECT
     ) AS noms_avec_accent
 FROM raw.employe;
 
--- ============================================================
--- 5. PRODUITS
--- ============================================================
-
 -- EAN : unicité, longueurs, zéros initiaux et longueurs des libellés
 SELECT
     COUNT(*) AS produits,
@@ -188,10 +168,6 @@ SELECT
     COUNT(*) FILTER (WHERE "prix" !~ '^[0-9]+(\.[0-9]+)?$') AS prix_non_numeriques
 FROM raw.produits;
 
--- ============================================================
--- 6. VENTE DÉTAIL : VOLUMES ET IDENTIFIANTS
--- ============================================================
-
 -- Volumes, identifiants et longueurs de l'extraction brute
 SELECT
     COUNT(*) AS lignes,
@@ -205,10 +181,6 @@ SELECT
     MIN(LENGTH("EAN")) AS ean_longueur_min,
     MAX(LENGTH("EAN")) AS ean_longueur_max
 FROM raw.vente_detail;
-
--- ============================================================
--- 7. VENTES : TICKETS ET DATES
--- ============================================================
 
 -- Explication : un même numéro de ticket est associé à plusieurs clients.
 -- Le numéro seul ne suffit pas à identifier un ticket ; le couple
@@ -249,10 +221,6 @@ SELECT
         FROM raw.vente_detail
     ) AS couples_client_ticket_distincts
 FROM tickets;
-
--- ============================================================
--- 8. RELATIONS ENTRE LES TABLES
--- ============================================================
 
 -- Nombre de valeurs absentes dans les tables référencées
 SELECT

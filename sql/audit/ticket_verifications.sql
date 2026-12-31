@@ -12,10 +12,6 @@
 -- une hypothèse de règle métier à confirmer : le contrôle 3 signale donc
 -- un constat à qualifier, pas une erreur prouvée.
 
--- ============================================================
--- 1. GRANULARITÉ DES VENTES ET DES TICKETS
--- ============================================================
-
 -- 1. Granularité des ventes, numéros de ticket et couples client-ticket
 SELECT
     COUNT(*) AS lignes_vente,
@@ -25,10 +21,6 @@ SELECT
     COUNT(*) FILTER (WHERE ticket_number IS NULL OR BTRIM(ticket_number) = '')
         AS tickets_absents
 FROM olap.sales;
-
--- ============================================================
--- 2. PRÉSENCE ET UNICITÉ DE L'IDENTIFIANT DE VENTE
--- ============================================================
 
 -- 2. Chaque ligne de vente porte un identifiant unique et un numéro de ticket
 SELECT
@@ -45,10 +37,6 @@ SELECT
         ELSE 'ECHEC'
     END AS controle
 FROM olap.sales;
-
--- ============================================================
--- 3. NUMÉROS DE TICKET ASSOCIÉS À PLUSIEURS CLIENTS
--- ============================================================
 
 -- 3. Numéros de ticket associés à plusieurs clients et volume de lignes concerné
 WITH tickets AS (
@@ -78,10 +66,6 @@ SELECT
     END AS constat
 FROM tickets;
 
--- ============================================================
--- 4. COHÉRENCE DU COUPLE CLIENT-TICKET
--- ============================================================
-
 -- 4. Un couple client-ticket est associé à un seul employé
 WITH couples AS (
     SELECT
@@ -99,10 +83,6 @@ SELECT
         ELSE 'ECHEC'
     END AS controle
 FROM couples;
-
--- ============================================================
--- 5. DATES DU COUPLE CLIENT-TICKET
--- ============================================================
 
 -- 5. Un couple client-ticket n'est pas réparti sur plusieurs dates
 WITH avant AS (
@@ -136,10 +116,6 @@ SELECT
         ELSE 'ECHEC'
     END AS controle_apres_integration;
 
--- ============================================================
--- 6. PRODUITS RÉPÉTÉS DANS UN COUPLE CLIENT-TICKET
--- ============================================================
-
 -- Explication : un même couple client-ticket-produit apparaît sur plusieurs
 -- lignes avec des identifiants de vente distincts. Sans colonne quantité,
 -- ces lignes peuvent correspondre à plusieurs unités ou à des doublons :
@@ -165,10 +141,6 @@ SELECT
         ELSE 'A_QUALIFIER'
     END AS constat
 FROM repetitions;
-
--- ============================================================
--- 7. LIGNES INTÉGRÉES TARDIVEMENT
--- ============================================================
 
 -- 7. Rattachement des lignes tardives aux couples client-ticket existants
 WITH doublons_internes AS (
@@ -207,10 +179,6 @@ SELECT
     (SELECT COUNT(*) FROM doublons_internes)
         AS groupes_doublons_internes_tardifs;
 
--- ============================================================
--- 8. RÉPARTITION DES NUMÉROS SELON LE NOMBRE DE CLIENTS
--- ============================================================
-
 -- 8. Répartition des numéros de ticket selon le nombre de clients
 WITH tickets AS (
     SELECT
@@ -230,10 +198,6 @@ SELECT
 FROM tickets
 GROUP BY clients
 ORDER BY clients;
-
--- ============================================================
--- 9. NOMBRE DE NUMÉROS DE TICKET PAR CLIENT
--- ============================================================
 
 -- 9. Nombre de numéros de ticket associés à chaque client
 WITH clients AS (

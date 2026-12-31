@@ -6,7 +6,7 @@
     <title>AUDIT : Erreur sur le Cube OLAP</title>
     <meta
       name="description"
-      content="Support de présentation de l'audit de l'environnement de données — reveal.js"
+      content="Support de présentation reveal.js de l'audit de l'environnement de données"
     />
     <link rel="stylesheet" href="vendor/reveal/reveal.css" />
     <link rel="stylesheet" href="vendor/reveal/plugin/highlight/monokai.css" />
@@ -20,7 +20,7 @@
     <div class="reveal">
       <div class="slides">
         <!-- ============================================================
-             Slide 1 — Couverture
+             Slide 1 : Couverture
         ============================================================= -->
         <section class="slide slide--cover">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -49,7 +49,7 @@
               Un cube OLAP, c'est la partie de la base de données qui
               répond aux questions métier. La base opérationnelle enregistre
               les ventes une à une, au fil de la journée ; le cube, lui, les
-              combine à l'avance — par client, par employé, par produit,
+              combine à l'avance : par client, par employé, par produit,
               par période. C'est lui qui alimente les tableaux de bord
               Power BI : quand l'équipe Data Analyse consulte le chiffre
               d'affaires, c'est le cube qui répond.
@@ -70,7 +70,7 @@
         </section>
 
         <!-- ============================================================
-             Slide 2 — Présentation de la mission
+             Slide 2 : Présentation de la mission
         ============================================================= -->
         <section class="slide slide--content solo-title">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -120,7 +120,7 @@
             </p>
             <p>
               Première question : qu'avons-nous ? Auditer l'architecture et
-              les données — comprendre comment l'entreprise est organisée
+              les données, c'est comprendre comment l'entreprise est organisée
               autour de sa base, et ce que contiennent réellement les
               données du cube. Concrètement : un dictionnaire des données,
               un schéma relationnel, puis un prototype local pour vérifier
@@ -129,16 +129,16 @@
             </p>
             <p>
               Deuxième question : que s'est-il passé ? Les logs de la base
-              sont l'historique de ses modifications — chaque action
+              sont l'historique de ses modifications : chaque action
               enregistrée, avec son auteur et sa date. Importés dans le
               prototype puis croisés avec les données, ils permettent de
               reconstituer le scénario de l'erreur.
             </p>
             <p>
               Troisième question : comment éviter que cela se reproduise ?
-              Rédiger des mesures correctives — des garde-fous sur les
+              Rédiger des mesures correctives : des garde-fous sur les
               données (clés étrangères, contraintes) et des contrôles
-              automatiques (triggers, procédures stockées) — puis les
+              automatiques (triggers, procédures stockées), puis les
               tester sur le prototype pour en montrer les impacts réels,
               avec leurs avantages, leurs inconvénients, ce que cela
               change pour l'organisation, le planning et les coûts.
@@ -146,14 +146,14 @@
             <p>
               Au bout du compte, deux livrables : ce support de
               présentation et le rapport d'audit. L'objectif tient dans le
-              mot qu'emploie Hugo : la résilience — des données qui
+              mot qu'emploie Hugo : la résilience, des données qui
               restent fiables même quand quelque chose tourne mal.
             </p>
           </aside>
         </section>
 
         <!-- ============================================================
-             Slide 3 — Sommaire
+             Slide 3 : Sommaire
         ============================================================= -->
         <section class="slide slide--section">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -188,7 +188,7 @@
               propose des remèdes.
             </p>
             <p>
-              L'incident et la mission : vous venez de les voir — une
+              L'incident et la mission, vous venez de les voir : une
               erreur sur le cube, trois chantiers confiés par Hugo.
             </p>
             <p>
@@ -197,12 +197,12 @@
             </p>
             <p>
               Puis l'enquête : on reconstruit le cube chez nous, et on
-              vérifie le chiffre d'affaires de nos propres yeux — par
+              vérifie le chiffre d'affaires de nos propres yeux, par
               les requêtes SQL, les questions posées directement à la
               base de données.
             </p>
             <p>
-              Puis les logs — l'historique de la base — pour comprendre
+              Puis les logs, l'historique de la base, pour comprendre
               ce qui s'est passé : on croise les événements avec les
               données, on identifie les insertions du 15 août et on
               montre qu'elles complètent des couples client-ticket du 14 août.
@@ -219,7 +219,7 @@
         </section>
 
         <!-- ============================================================
-             Slide 4 — Architecture de l'entreprise
+             Slide 4 : Architecture de l'entreprise
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -242,19 +242,19 @@
               <div>
                 <ul class="bullets" style="font-size: 21px">
                   <li>
-                    <strong>Base en live</strong> — Microsoft SQL Server : la
+                    <strong>Base en live</strong> : Microsoft SQL Server, la
                     source de tout le système.
                   </li>
                   <li>
-                    <strong>Cube OLAP</strong> — Azure Analysis Services,
+                    <strong>Cube OLAP</strong> : Azure Analysis Services,
                     alimenté par la base.
                   </li>
                   <li>
-                    <strong>Site internet et ERP</strong> — alimentés par la
+                    <strong>Site internet et ERP</strong> : alimentés par la
                     base en live.
                   </li>
                   <li>
-                    <strong>Dataviz</strong> — Power BI, alimenté par le cube
+                    <strong>Dataviz</strong> : Power BI, alimenté par le cube
                     (équipe Data Analyse).
                   </li>
                 </ul>
@@ -269,20 +269,20 @@
             <p>
               Première étape de l'enquête : comprendre le terrain. Avant de
               chercher l'erreur, il faut savoir comment circulent les
-              données de l'entreprise. C'est ce que montre ce schéma —
+              données de l'entreprise. C'est ce que montre ce schéma :
               l'existant, tel qu'il nous a été fourni.
             </p>
             <p>
-              Au départ, la base de données en live — le serveur SQL où
+              Au départ, la base de données en live, le serveur SQL où
               chaque vente est enregistrée, au fil de la journée. C'est la
               source de tout : elle alimente à la fois le cube OLAP, et le
-              site internet et l'ERP de l'entreprise — les outils avec
+              site internet et l'ERP de l'entreprise, les outils avec
               lesquels on vend et on gère les stocks. Le cube, lui,
               alimente les tableaux de bord Power BI de l'équipe Data
               Analyse.
             </p>
             <p>
-              Autrement dit : trois flux, et un seul point commun — la
+              Autrement dit : trois flux, et un seul point commun, la
               base en live. Quand elle change, tout le monde suit.
             </p>
             <p>
@@ -300,7 +300,7 @@
         </section>
 
         <!-- ============================================================
-             Slide 5 — Dictionnaire des données et schéma relationnel
+             Slide 5 : Dictionnaire des données et schéma relationnel
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -350,11 +350,10 @@
                 <p class="scope-note" style="margin-top: 16px; font-size: 17px">
                   63 769 lignes au total. La feuille Calendrier (1 999 dates)
                   devient les colonnes de dates du modèle, pas une table.
-                  Détail : <code>dictionnaire-donnees.xlsx</code>, données
-                  nominatives dans <code>Employé</code>. À qualifier dès la
-                  phase 1 : 419 numéros de ticket associés à plusieurs clients
-                  (maximum 4) et 16 groupes client-ticket-produit répétés
-                  (32 lignes).
+                  Données nominatives dans la feuille Employé : le prototype
+                  les protège. À qualifier dès la phase 1 : 419 numéros de
+                  ticket associés à plusieurs clients (maximum 4) et 16 groupes
+                  client-ticket-produit répétés (32 lignes).
                 </p>
               </div>
               <div>
@@ -375,7 +374,7 @@
             <p>
               Voici la matière première de l'enquête : l'extraction à plat
               du cube OLAP. « À plat », c'est-à-dire tout ce que le cube
-              contient, étalé dans cinq feuilles de calcul — une
+              contient, étalé dans cinq feuilles de calcul : une
               photographie de ses données au 14 août 2024. Cette slide
               répond aux deux questions de la première mission, et en
               présente les deux livrables : le dictionnaire des données
@@ -384,25 +383,25 @@
             <p>
               Le contenu d'abord. Cinq feuilles, 63 769 lignes au total.
               Le gros morceau : la feuille Vente Détail, plus de 41 000
-              lignes de ventes. Autour, les produits — 18 040 —, les
-              clients — 2 297 —, un calendrier de dates, et la feuille
-              Employé — 56 personnes.
+              lignes de ventes. Autour, les produits (18 040), les
+              clients (2 297), un calendrier de dates, et la feuille
+              Employé (56 personnes).
             </p>
             <p>
               Quatre points retiennent l'attention, ils sont dans le
               dictionnaire et les contrôles. Les dates, d'abord : dans
-              l'extraction, elles se présentent sous forme de nombres —
+              l'extraction, elles se présentent sous forme de nombres :
               45 518 correspond au 14 août 2024. Ce n'est pas une anomalie :
               c'est la représentation interne d'Excel, qui compte les jours
               écoulés depuis le 1er janvier 1900 ; ce format est celui de
               l'extraction à plat, pas de la base. Le prototype les a
-              reconverties en vraies dates — en contournant au passage un
+              reconverties en vraies dates, en contournant au passage un
               piège d'Excel, un 29 février 1900 qui n'a jamais existé.
-              Le client, ensuite, s'écrit CUSTUMER_ID — avec un U. C'est une
+              Le client, ensuite, s'écrit CUSTUMER_ID, avec un U. C'est une
               coquille d'origine, conservée volontairement pour rester fidèle
               à la source. La feuille Employé contient aussi des données
               personnelles : noms, prénoms, adresses mail, et même des
-              empreintes de mots de passe — c'est pour cela que le prototype
+              empreintes de mots de passe : c'est pour cela que le prototype
               les pseudonymise.
             </p>
             <p>
@@ -422,7 +421,7 @@
             </p>
             <p>
               Le schéma, maintenant : la table des ventes est au cœur du
-              dispositif — chaque vente relie un client, un employé, un
+              dispositif : chaque vente relie un client, un employé, un
               produit et une date. Toutes les clés correspondent : chaque
               vente pointe vers des lignes qui existent réellement. En
               revanche, aucune table ticket n'est fournie dans l'extraction,
@@ -430,21 +429,21 @@
             </p>
             <p>
               Une nuance sur les tickets : le numéro de ticket n'est pas
-              unique entre clients — 419 des 1 808 numéros sont partagés,
+              unique entre clients : 419 des 1 808 numéros sont partagés,
               jusqu'à 4 clients pour un même numéro. C'est le couple
               client + numéro de ticket qui identifie un ticket ; c'est
               pourquoi tous les contrôles d'audit portent sur ce couple,
               jamais sur le numéro seul.
             </p>
             <p>
-              Il reste à faire parler ces données — c'est le rôle du
+              Il reste à faire parler ces données : c'est le rôle du
               prototype.
             </p>
           </aside>
         </section>
 
         <!-- ============================================================
-             Slide 6 — Explication de la base de données (prototype)
+             Slide 6 : Explication de la base de données (prototype)
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -489,9 +488,8 @@
                 />
                 <p class="figure-caption">
                   41 377 ventes, 18 040 produits, 2 297 clients, 56 employés.
-                  Vue simplifiée du modèle de vente ; <code>olap.logs</code>
-                  est conservé séparément. Schéma complet :
-                  <code>docs/data/olap/</code>.
+                  Vue simplifiée du modèle de vente ; les logs sont conservés
+                  séparément. Schéma complet dans la documentation du projet.
                 </p>
               </div>
             </div>
@@ -500,7 +498,7 @@
             <p>
               Question suivante de l'enquête : ce cube, comment le vérifier
               sans y toucher ? Impossible d'aller bidouiller la base de
-              production — c'est elle qui enregistre les ventes en ce
+              production : c'est elle qui enregistre les ventes en ce
               moment même. La solution : en reconstituer une copie locale
               et sûre, qu'on peut interroger sans risque. C'est le
               prototype.
@@ -510,23 +508,23 @@
               premier, brut : l'extraction telle quelle, sans
               transformation. Double rôle : pièce à conviction intacte
               pour l'audit, et porte d'entrée des données. Le fichier
-              Excel n'y est lu qu'une fois — versé dans les tables
+              Excel n'y est lu qu'une fois : versé dans les tables
               brutes, il quitte définitivement le processus. Un choix
               délibéré : une fois les données en base, tout se fait en
-              SQL — la transposition vers le modèle relationnel, les
+              SQL : la transposition vers le modèle relationnel, les
               conversions, les vérifications. Rien ne repasse par un
-              tableur, tout est scripté — donc rejouable et vérifiable.
+              tableur, tout est scripté, donc rejouable et vérifiable.
               Le second exemplaire, c'est le modèle en étoile que vous
               voyez : les ventes au centre, clients, employés et produits
-              autour — avec de vraies dates, et des personnes protégées.
+              autour, avec de vraies dates et des personnes protégées.
             </p>
             <p>
-              Protégées par la pseudonymisation — les clients arrivaient
+              Protégées par la pseudonymisation : les clients arrivaient
               déjà sous forme de codes dans l'extraction, les employés
               ont reçu EMP-001 à EMP-056 au chargement. On s'est arrêté
               là volontairement : la pseudonymisation garde le lien avec
-              la personne — il reste possible de le rétablir si une
-              enquête doit l'exiger — là où l'anonymisation le
+              la personne, il reste possible de le rétablir si une
+              enquête doit l'exiger, là où l'anonymisation le
               détruirait définitivement. Les analyses travaillent sur
               des codes ; la donnée reste une donnée personnelle, donc
               protégée.
@@ -542,15 +540,15 @@
             </p>
             <p>
               Ce prototype jouera un dernier rôle : banc d'essai des
-              recommandations. Chaque mesure corrective dont on parlera —
-              les garde-fous et les contrôles automatiques — y sera
+              recommandations. Chaque mesure corrective dont on parlera,
+              les garde-fous et les contrôles automatiques, y sera
               testée avant d'être proposée, pour en montrer les impacts
               réels.
             </p>
             <p>
               Pour les curieux de la technique : le tout tourne sous
-              PostgreSQL dans Docker — un environnement isolé sur ma
-              machine — entièrement reproductible : deux commandes
+              PostgreSQL dans Docker, un environnement isolé sur ma
+              machine, entièrement reproductible : deux commandes
               recréent la base de zéro. Les détails sont dans le README
               du projet.
             </p>
@@ -558,7 +556,7 @@
         </section>
 
         <!-- ============================================================
-             Slide 7 — CA total du 14 août
+             Slide 7 : CA total du 14 août
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -591,8 +589,8 @@ JOIN olap.products
 WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
             <p class="scope-note" style="margin-top: 14px">
               État initial, avant l'analyse des logs. CA = somme des prix des
-              produits : <code>sales</code> ne comporte ni quantité ni
-              montant. L'extraction ne contient qu'une seule date d'achat.
+              produits : la vente ne comporte ni quantité ni montant.
+              L'extraction ne contient qu'une seule date d'achat.
             </p>
           </div>
           <aside class="notes">
@@ -618,7 +616,7 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
               C'est justement là qu'une chose frappe, quand on écrit
               cette requête : le chiffre des ventes se calcule depuis la
               table des produits, pas depuis la table des ventes. Une
-              vente ne porte aucune valeur en elle-même — elle vaut le
+              vente ne porte aucune valeur en elle-même : elle vaut le
               prix catalogue de son produit au moment où l'on
               interroge. La valeur d'une transaction devrait venir de
               la transaction. On garde ce constat en tête pour la
@@ -628,7 +626,7 @@ WHERE sales.purchase_date = DATE '2024-08-14';</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 8 — Top 10 des clients
+             Slide 8 : Top 10 des clients
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -699,7 +697,7 @@ LIMIT 10;</code></pre>
             </p>
             <p>
               La requête suit la même logique que la précédente : les
-              ventes du jour, reliées à leurs produits, additionnées —
+              ventes du jour, reliées à leurs produits, additionnées,
               cette fois client par client, puis on garde les dix
               premiers. Et pas de mauvaise surprise possible côté
               confidentialité : les clients sont des codes, aucune
@@ -707,7 +705,7 @@ LIMIT 10;</code></pre>
             </p>
             <p>
               Et la même limite s'applique : chaque vente est valorisée
-              au prix de la table produits — le prix au moment de
+              au prix de la table produits, le prix au moment de
               l'extraction, pas le prix au moment de la vente. Ce
               classement repose donc sur la table produits, pas sur ce
               qui a réellement été payé par chaque client.
@@ -716,7 +714,7 @@ LIMIT 10;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 9 — CA par employé
+             Slide 9 : CA par employé
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -789,7 +787,7 @@ ORDER BY ca_e.chiffre_affaires DESC,
             </p>
             <p>
               La requête procède en deux temps, comme le suggère l'extrait
-              à l'écran : d'abord le chiffre du jour — le total —, puis
+              à l'écran : d'abord le chiffre du jour (le total), puis
               le chiffre par employé ; la part est le rapport entre les
               deux. La requête complète est livrée avec le dossier du
               projet.
@@ -799,14 +797,14 @@ ORDER BY ca_e.chiffre_affaires DESC,
               chaque vente est valorisée au prix de la table produits, au
               moment de l'extraction. Pour refléter ce que chaque employé
               a réellement encaissé, il faudrait le prix au moment de la
-              vente — figé dans la transaction. C'est une hypothèse de
+              vente, figé dans la transaction. C'est une hypothèse de
               travail à confirmer avec le métier.
             </p>
           </aside>
         </section>
 
         <!-- ============================================================
-             Slide 10 — Analyse des logs : dictionnaire et explications
+             Slide 10 : Analyse des logs : dictionnaire et explications
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -846,11 +844,11 @@ ORDER BY ca_e.chiffre_affaires DESC,
                     </tr>
                     <tr>
                       <td><code>field_name</code></td>
-                      <td>champ modifié — <code>NULL</code> si suppression</td>
+                      <td>champ modifié, <code>NULL</code> si suppression</td>
                     </tr>
                     <tr>
                       <td><code>new_value</code></td>
-                      <td>nouvelle valeur — <code>NULL</code> si suppression</td>
+                      <td>nouvelle valeur, <code>NULL</code> si suppression</td>
                     </tr>
                   </tbody>
                 </table>
@@ -918,7 +916,7 @@ ORDER BY action, target_table;</code></pre>
               Deuxième question de la mission : que s'est-il passé ? Les
               logs sont l'historique de la base : chaque modification y
               est notée, avec son auteur et sa date. On les a chargés
-              dans la base du prototype, au format du modèle olap —
+              dans la base du prototype, au format du modèle olap :
               colonnes renommées, et dates stockées comme des nombres
               par Excel, reconverties en vraies dates. Premier
               contrôle : les 207 489 lignes du fichier sont toutes
@@ -932,7 +930,7 @@ ORDER BY action, target_table;</code></pre>
               clients, 582 mises à jour et 2 suppressions. Deux
               limites à retenir : seule la nouvelle valeur est notée,
               jamais l'ancienne ; et rien ne relie les logs aux
-              tables — un row_id peut pointer n'importe où.
+              tables : un row_id peut pointer n'importe où.
             </p>
             <p>
               Première question posée aux logs : que contiennent-ils ?
@@ -949,7 +947,7 @@ ORDER BY action, target_table;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 11 — Problèmes compris dans les logs
+             Slide 11 : Problèmes compris dans les logs
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -1023,8 +1021,8 @@ ORDER BY action, target_table;</code></pre>
                   </tbody>
                 </table>
                 <p class="scope-note" style="margin-top: 8px; font-size: 14px">
-                  Requêtes : <code>logs_verifications.sql</code>,
-                  <code>ticket_verifications.sql</code>.
+                  Requêtes et résultats détaillés dans la documentation du
+                  projet.
                 </p>
               </div>
               <div>
@@ -1111,7 +1109,7 @@ FROM audit.late_integration_sales;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 12 — Recommandations : actions et prototype
+             Slide 12 : Recommandations : actions et prototype
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -1125,7 +1123,7 @@ FROM audit.late_integration_sales;</code></pre>
           <div class="s-body">
             <div class="cols">
               <div class="placeholder">
-                <span class="todo-tag">À compléter — phase 3 : recommandations</span>
+                <span class="todo-tag">À compléter (phase 3 : recommandations)</span>
                 <p class="placeholder-title">Actions correctives</p>
                 <ul>
                   <li>Clés étrangères et contraintes d'intégrité</li>
@@ -1165,7 +1163,7 @@ FROM audit.late_integration_sales;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 13 — Avantages et inconvénients
+             Slide 13 : Avantages et inconvénients
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -1210,7 +1208,7 @@ FROM audit.late_integration_sales;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 14 — Implications pour l'organisation
+             Slide 14 : Implications pour l'organisation
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -1224,7 +1222,7 @@ FROM audit.late_integration_sales;</code></pre>
             </h2>
           </header>
           <div class="s-body">
-            <span class="todo-tag">À compléter — phase 3 : recommandations</span>
+            <span class="todo-tag">À compléter (phase 3 : recommandations)</span>
             <div class="grid2" style="grid-template-columns: 1fr 1fr">
               <div class="placeholder">
                 <p class="placeholder-title">Équipe Data Analyse</p>
@@ -1257,7 +1255,7 @@ FROM audit.late_integration_sales;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 15 — Planning et coût
+             Slide 15 : Planning et coût
         ============================================================= -->
         <section class="slide slide--content">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">
@@ -1271,18 +1269,18 @@ FROM audit.late_integration_sales;</code></pre>
             </h2>
           </header>
           <div class="s-body">
-            <span class="todo-tag">À compléter — phase 3 : recommandations</span>
+            <span class="todo-tag">À compléter (phase 3 : recommandations)</span>
             <div class="timeline" style="margin-top: 26px">
               <div class="phase">
-                <h3>Phase 1 — Mesures immédiates</h3>
+                <h3>Phase 1 : Mesures immédiates</h3>
                 <p>Contraintes d'intégrité et corrections des données.</p>
               </div>
               <div class="phase p2">
-                <h3>Phase 2 — Automatisation</h3>
+                <h3>Phase 2 : Automatisation</h3>
                 <p>Triggers, procédures stockées, contrôles de chargement.</p>
               </div>
               <div class="phase p3">
-                <h3>Phase 3 — Pérennisation</h3>
+                <h3>Phase 3 : Pérennisation</h3>
                 <p>Suivi, documentation, formation des équipes.</p>
               </div>
             </div>
@@ -1302,7 +1300,7 @@ FROM audit.late_integration_sales;</code></pre>
         </section>
 
         <!-- ============================================================
-             Slide 16 — Conclusion
+             Slide 16 : Conclusion
         ============================================================= -->
         <section class="slide slide--section">
           <svg class="slide-deco" viewBox="0 0 1280 720" aria-hidden="true">

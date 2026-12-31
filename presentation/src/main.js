@@ -1,5 +1,5 @@
 // Point d'entrée JS du deck : importe les polices de la façon documentée
-// par Fontsource — les paquets npm @fontsource installés localement sont
+// par Fontsource : les paquets npm @fontsource installés localement sont
 // importés ici, sans jamais référencer node_modules depuis le HTML.
 //
 // Le build est fait par esbuild (npm run slides:fonts) :

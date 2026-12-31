@@ -23,7 +23,9 @@ deliverables/
 presentation/vendor/
 presentation/dist/
 
-# Wiki de documentation : pages générées et site statique
-docs/journal.md
+# Wiki de documentation : dossier généré et site statique
 docs/sql/
 site/
+
+# Captures d'écran OpenChamber
+.openchamber/

@@ -20,7 +20,7 @@ Le pipeline sépare la structure et les données :
 - `sql/olap/create_tables.sql` et `sql/olap/load_data.sql` créent et chargent le schéma `olap` depuis `raw` ;
 - `sql/audit/late_integration_views.sql` crée les vues avant/après intégration tardive dans `audit` et `sql/audit/late_integration_analysis.sql` rejoue l'analyse.
 
-Les données brutes et leurs constats restent conservés dans `raw`. La documentation détaillée est centralisée dans un wiki local servi par `make docs` sur http://localhost:8000/ : rapport de synthèse, journal chronologique de l'enquête, données, analyses et requêtes métier. Elle est écrite dans les fichiers Markdown de `docs/` (voir [docs/documentation.md](docs/documentation.md)).
+Les données brutes et leurs constats restent conservés dans `raw`. La documentation détaillée est centralisée dans un wiki local servi par `make docs` sur http://localhost:8000/ : rapport de synthèse, analyses organisées selon les phases de la mission, requêtes métier et pistes d'amélioration. Elle est écrite dans les fichiers Markdown de `docs/`.
 
 ## Prérequis
 
@@ -77,7 +77,6 @@ La configuration locale est dans `.env`, créé depuis `.env.example`. Les varia
 | `sql/audit/` | Vérifications SQL, contrôles de présence, tickets et analyse avant/après de l'intégration tardive |
 | `sql/queries/` | Requêtes métier |
 | `src/ingestion/` | Téléchargement des sources et import dans `raw` |
-| `src/docs/` | Générateur du wiki de documentation (journal chronologique, copie des scripts SQL) |
 | `docs/` | Analyses, schémas et résultats |
 | `resources/` | Classeurs et fichiers fournis |
 | `presentation/` | Support de présentation reveal.js |
