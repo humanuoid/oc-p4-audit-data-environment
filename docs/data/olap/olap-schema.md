@@ -28,10 +28,9 @@ l'extraction sans la modifier. Généré depuis la source Mermaid
   (client, numéro) est la clé de travail, l'unicité globale restant à
   confirmer. Voir
   [l'analyse des tickets](../../analysis/ticket-uniqueness.md).
-- `logs` reprend `raw.logs` en une ligne par champ modifié, sans clé
-  étrangère : `row_id` pointe vers plusieurs tables et certaines lignes
-  supprimées n'existent plus dans `olap`. Les noms de tables et de
-  champs sont alignés sur le modèle (`Ventes` devient `sales`,
+- `logs` reprend `raw.logs` en une ligne par champ modifié. Certaines
+  lignes ciblées par une suppression n'existent plus dans `olap`. Les noms
+  de tables et de champs sont alignés sur le modèle (`Ventes` devient `sales`,
   `CUSTUMER_ID` devient `customer_id`, etc.) ; `field_name` et
   `new_value` sont nullables pour les suppressions. Le détail des
   correspondances est dans [l'analyse des logs](../logs/logs-analysis.md).

@@ -927,10 +927,8 @@ ORDER BY action, target_table;</code></pre>
               une vente entière, mais un seul champ d'une ligne.
               Insérer une vente = cinq lignes de log, une par champ.
               D'où le volume : 41 377 ventes × 5 champs, plus 20
-              clients, 582 mises à jour et 2 suppressions. Deux
-              limites à retenir : seule la nouvelle valeur est notée,
-              jamais l'ancienne ; et rien ne relie les logs aux
-              tables : un row_id peut pointer n'importe où.
+              clients, 582 mises à jour et 2 suppressions. À retenir :
+              seule la nouvelle valeur est notée, jamais l'ancienne.
             </p>
             <p>
               Première question posée aux logs : que contiennent-ils ?

@@ -20,7 +20,7 @@ Le pipeline sépare la structure et les données :
 - `sql/olap/create_tables.sql` et `sql/olap/load_data.sql` créent et chargent le schéma `olap` depuis `raw` ;
 - `sql/audit/late_integration_views.sql` crée les vues avant/après intégration tardive dans `audit` et `sql/audit/late_integration_analysis.sql` rejoue l'analyse.
 
-Les données brutes et leurs constats restent conservés dans `raw`. La documentation détaillée est centralisée dans un wiki local servi par `make docs` sur http://localhost:8000/ : rapport de synthèse, analyses organisées selon les phases de la mission, requêtes métier et pistes d'amélioration. Elle est écrite dans les fichiers Markdown de `docs/`.
+Les données brutes et leurs constats restent conservés dans `raw`. La documentation détaillée est centralisée dans un wiki local servi par `make docs` sur http://localhost:8000/ : rapport d'audit, analyses organisées selon les phases de la mission et requêtes métier. Elle est écrite dans les fichiers Markdown de `docs/`.
 
 ## Prérequis
 
@@ -28,6 +28,7 @@ Les données brutes et leurs constats restent conservés dans `raw`. La document
 - `uv`
 - `make`
 - Node.js et npm pour le support de présentation et les diagrammes
+- Google Chrome ou Chromium pour l'export PDF du rapport
 - Un accès réseau pour télécharger les classeurs s'ils ne sont pas déjà dans `resources/`
 
 ## Démarrage rapide
@@ -62,6 +63,7 @@ make analyze-late-integration  # rejoue l'analyse SQL avant/après de l'intégra
 make audit-sql    # rejoue tous les contrôles SQL en lecture seule sur une base chargée
 make docs         # sert le wiki de documentation sur http://localhost:8000/
 make docs-build   # génère le wiki statique dans site/ (ouvrable hors ligne)
+make report-pdf   # exporte le rapport d'audit dans deliverables/Monin_Emmanuel_1_rapport-audit_122026.pdf
 ```
 
 ## Configuration
@@ -77,6 +79,7 @@ La configuration locale est dans `.env`, créé depuis `.env.example`. Les varia
 | `sql/audit/` | Vérifications SQL, contrôles de présence, tickets et analyse avant/après de l'intégration tardive |
 | `sql/queries/` | Requêtes métier |
 | `src/ingestion/` | Téléchargement des sources et import dans `raw` |
+| `src/report/` | Export PDF du rapport d'audit depuis `docs/audit-report.md` |
 | `docs/` | Analyses, schémas et résultats |
 | `resources/` | Classeurs et fichiers fournis |
 | `presentation/` | Support de présentation reveal.js |
@@ -91,3 +94,12 @@ make slides         # sert le support sur http://localhost:4173/
 make slides-pdf     # ouvre le support pour l'export PDF
 npm run diagram     # régénère les schémas Mermaid
 ```
+
+## Export du rapport d'audit en PDF
+
+Le rapport source est la page [`docs/audit-report.md`](docs/audit-report.md) du wiki,
+classée dans la phase 3. La commande `make report-pdf` génère
+`deliverables/Monin_Emmanuel_1_rapport-audit_122026.pdf` avec une page de garde, un
+sommaire, les neuf sections du modèle et une pagination. Elle utilise Python
+Markdown pour produire le HTML et Google Chrome en mode headless pour l'impression
+PDF. Définir `CHROME_BIN` si Chrome ou Chromium n'est pas au chemin habituel.

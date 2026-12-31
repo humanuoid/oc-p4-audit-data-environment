@@ -1,99 +1,287 @@
 ---
-description: "Rapport de synthèse de l'audit : fil de l'enquête par phase, faits mesurés, hypothèses et questions à confirmer avec le métier."
+description: "Rapport d'audit concis de l'environnement de données SuperSmartMarket : constats, analyse, recommandations et plan d'action."
+subtitle: "Rapport d'audit de la situation étudiée"
+client: "SuperSmartMarket"
+author: "Emmanuel M."
+version: "PH3.2"
+date: "Décembre 2026"
 ---
 
-# Rapport de synthèse de l'audit
+# Audit de l'environnement de données
 
-Ce document relie les analyses des deux phases de la mission. Il distingue
-les faits mesurés, les hypothèses proposées et les questions à confirmer
-avec le métier. Les requêtes de référence sont dans `sql/audit/` et
-`sql/queries/`.
+## 1. Résumé exécutif
 
-## Le fil de l'enquête
+L'audit porte sur l'extraction du cube OLAP et les logs des 14 et 15 août
+2024, étudiés dans le prototype local `poc_olap`. Il établit les faits
+suivants :
 
-### PH1 : Auditer l'architecture et les données
+- **Chiffre d'affaires estimé.** 41 377 ventes datées du 14 août, sans
+  quantité ni montant : 284 243,88 € au prix catalogue, seconde valeur
+  observée dans Power BI.
+- **Intégration tardive.** 1 379 ventes insérées le 15 août avec la date
+  d'achat du 14 août complètent 762 couples client-ticket déjà présents. Le
+  chiffre d'affaires passe de 275 186,59 € à 284 243,88 € (+9 057,29 €),
+  sans suppression ni modification de date.
+- **Journalisation partielle.** Les logs couvrent toutes les ventes sur
+  cinq champs, mais seulement une partie des autres tables ; ils ne
+  conservent ni l'ancienne valeur ni l'heure.
+- **Points à qualifier.** 419 numéros de ticket partagés, 16 groupes de
+  produits répétés, 136 prix divergents, 2 suppressions invalides,
+  7 mises à jour de mot de passe et 1 auteur inconnu.
 
-1. **Architecture existante** : la base en live Microsoft SQL Server
-   alimente le cube OLAP, le site internet et l'ERP ; le cube alimente
-   Power BI. Le schéma fourni ne documente ni entrepôt ni ETL entre la
-   base et le cube. Voir [current-architecture.md](architecture/current-architecture.md).
-2. **Extraction à plat** : cinq feuilles, 63 769 lignes. Les données
-   brutes restent dans `raw`, sans contrainte ni transformation. Voir
-   [raw-data.md](data/raw/raw-data.md) et le classeur
-   [dictionnaire-donnees.xlsx](data/raw/dictionnaire-donnees.xlsx).
-3. **Prototype OLAP** : `olap.customers`, `olap.employees`,
-   `olap.products`, `olap.sales` et `olap.logs`. Les 41 377 ventes et les
-   207 489 logs sont repris sans écart de volume ni de valeur par rapport
-   à `raw`. Voir [olap-schema.md](data/olap/olap-schema.md).
-4. **Chiffre d'affaires du 14 août** : 41 377 ventes, 284 243,88 € en
-   valorisant chaque ligne au prix catalogue de `olap.products`. C'est la
-   deuxième valeur observée dans Power BI qui est confirmée : la vente ne
-   porte ni quantité ni montant. Voir [revenue.md](queries/revenue.md).
+Les recommandations renforcent la validation des écritures, la traçabilité
+des modifications et la détection des anomalies. Les décisions métier sur
+les tickets, les produits répétés et la valorisation conditionnent les
+dernières mesures.
 
-### PH2 : Analyser les logs
+## 2. Introduction
 
-1. **Contenu des logs** : 207 489 lignes, dont 206 905 insertions, 582
-   mises à jour et 2 suppressions. Les 41 377 ventes sont couvertes à
-   100 % sur leurs cinq champs.
-2. **Chronologie observée** : 39 998 ventes sont insérées le 14 août dans
-   les logs, 1 379 le 15 août. Ces dernières portent la date d'achat du
-   14 août et complètent 762 couples client-ticket déjà présents.
-3. **Hypothèse retenue pour la date d'achat** : l'audit retient la date
-   portée par le couple client-ticket comme date d'achat. Les lignes
-   insérées le 15 août restent donc datées du 14, hypothèse cohérente avec
-   les contrôles de rattachement, à confirmer avec le métier.
-4. **Rapprochement avant/après** : 39 998 ventes pour 275 186,59 € avant,
-   41 377 ventes pour 284 243,88 € après. L'écart est de 1 379 ventes et
-   9 057,29 €, sans suppression ni modification de date. Voir
-   [late-integration.md](analysis/late-integration.md).
+### 2.1 Contexte
 
-## Constats à qualifier
+Une erreur a été constatée sur le cube OLAP utilisé par l'équipe Data
+Analyse. Le cube alimente les tableaux de bord Power BI. L'audit vérifie
+l'architecture, les données et les logs avant de formuler des
+recommandations.
 
-Les constats ci-dessous sont mesurés dans les données. Leur qualification
-comme erreur, règle de gestion ou simple particularité demande une
-décision métier.
+### 2.2 Objectifs
 
-| Constat observé | Mesure | Hypothèse ou question |
+L'audit vise à décrire les systèmes et les données, vérifier les volumes et
+la cohérence entre extraction, modèle OLAP et logs, puis analyser la
+variation du chiffre d'affaires observée dans Power BI.
+
+### 2.3 Périmètre
+
+Le périmètre couvre l'extraction à plat du cube OLAP, cinq feuilles pour
+63 769 lignes, et les 207 489 lignes de logs des 14 et 15 août 2024. Les
+données sont étudiées dans le prototype PostgreSQL `poc_olap`, organisé en
+schémas `raw`, `olap` et `audit`. La base en production est hors périmètre.
+
+### 2.4 Méthodologie
+
+L'extraction et les logs sont importés sans transformation dans `raw`,
+puis typés et modélisés dans `olap`. Les vues du schéma `audit` conservent
+les états avant et après intégration tardive. Les contrôles sont réalisés
+en lecture seule avec les scripts SQL listés en annexe. Chaque constat
+distingue le **fait mesuré**, l'**hypothèse** et la **question** ouverte.
+
+## 3. Description de l'entité auditée
+
+### 3.1 Systèmes et architecture observés
+
+D'après le schéma fourni, la base en live Microsoft SQL Server est la
+source de tout le système. Elle alimente le cube OLAP Azure Analysis
+Services, le site internet et l'ERP. Le cube alimente Power BI pour
+l'équipe Data Analyse. Aucun entrepôt ni ETL n'est documenté entre la base
+et le cube ; le sens des échanges avec le site et l'ERP n'est pas précisé.
+
+### 3.2 Données et prototype
+
+L'extraction contient cinq feuilles : Vente Détail (41 377 lignes),
+Produits (18 040), Clients (2 297), Calendrier (1 999) et Employé (56).
+Les logs sont chargés séparément dans `raw.logs`.
+
+Dans `olap`, `sales` relie un client, un employé, un produit, une date
+d'achat et un numéro de ticket. Elle ne porte ni quantité ni montant, et
+aucune table ticket n'est fournie. Les dates Excel sont converties en dates
+SQL et les employés sont pseudonymisés de `EMP-001` à `EMP-056`. Les
+données brutes et les logs restent inchangés dans `raw`.
+
+### 3.3 Processus de journalisation
+
+Une ligne de log décrit le changement d'un champ pour une ligne cible, ou
+la suppression d'une ligne. Une insertion de vente produit cinq lignes. Le
+journal conserve l'auteur, la date, l'action, la table, la ligne, le champ
+et la nouvelle valeur. Seule la nouvelle valeur est journalisée, la date ne
+comporte pas d'heure et la couverture des tables est partielle.
+
+## 4. Constats de l'audit
+
+- **C1. Intégration tardive de 1 379 ventes.** 39 998 ventes sont insérées
+  le 14 août et 1 379 le 15 août avec la date d'achat du 14. Elles
+  complètent 762 couples client-ticket déjà présents, avec le même employé,
+  sans produit déjà présent ni doublon. Le chiffre d'affaires passe de
+  275 186,59 € à 284 243,88 € (+9 057,29 €), sans suppression ni
+  modification de date. La variation observée dans Power BI est compatible
+  avec cette intégration, à confirmer avec l'exploitation.
+- **C2. Valorisation incomplète des ventes.** Les 41 377 ventes ne portent
+  ni quantité ni montant. Le chiffre d'affaires est estimé par la somme des
+  prix catalogue des produits : 284 243,88 €. Cette valeur correspond à la
+  seconde valeur observée dans Power BI ; elle reflète le prix catalogue de
+  `olap.products`, pas le prix payé.
+- **C3. Numéros de ticket partagés.** 1 808 numéros distincts couvrent
+  2 297 couples client-ticket. 419 numéros sont associés à plusieurs
+  clients (4 au maximum) et concernent 16 181 ventes (39,11 %) ; 413 de ces
+  numéros concernent aussi plusieurs employés. Le constat est présent avant
+  et après l'intégration tardive, dans les logs comme dans l'extraction. Le
+  couple client-ticket est retenu comme clé de travail.
+- **C4. Produits répétés dans un même couple client-ticket.** 16 groupes
+  client-ticket-produit portent 32 lignes (2 au maximum par groupe), avec le
+  même employé et la même date, mais des identifiants de vente distincts.
+  Le constat est présent avant et après l'intégration tardive. Sans colonne
+  quantité, ces lignes peuvent représenter plusieurs unités ou des doublons.
+- **C5. Journalisation partielle et sans historique complet.** Les logs
+  couvrent 100 % des ventes sur leurs cinq champs, mais seulement une partie
+  des autres tables : 20 dates d'inscription clients, 575 prix et
+  9 événements employés. Ils ne conservent que la nouvelle valeur, sans
+  heure, et l'état antérieur d'un champ modifié n'est pas reconstituable.
+  Les 207 489 lignes correspondent à 207 489 clés distinctes (table, ligne,
+  champ).
+- **C6. Anomalies ciblées dans les logs.** 136 prix divergent sur
+  575 mises à jour, avec des valeurs de 45 292 à 45 639 proches de numéros
+  de série de dates Excel. Deux suppressions d'employés visent des
+  identifiants de 33 caractères absents du référentiel ; les 56 employés
+  sont toujours présents. Sept mises à jour de mot de passe diffèrent du
+  snapshot brut et le champ n'existe pas dans `olap.employees`. Enfin, un
+  auteur sur 19 est absent du référentiel ; son identifiant de 33 caractères
+  signe 207 469 lignes sur 207 489.
+
+## 5. Analyse des résultats
+
+### 5.1 Écarts observés et éléments établis
+
+Les volumes et les valeurs sont conservés entre l'extraction, le modèle
+OLAP et les logs. Les 1 379 ventes tardives expliquent l'écart de chiffre
+d'affaires de façon cohérente. Les constats C3 et C4 préexistent à cette
+intégration et ne sont pas créés par elle. Les résultats de chiffre
+d'affaires ne sont pas affectés par les tickets partagés : les regroupements
+portent sur le client, l'employé ou la date, jamais sur le numéro seul. Les
+anomalies C6 sont localisées et ne modifient pas la couverture des ventes.
+
+### 5.2 Hypothèse de date d'achat
+
+L'audit retient la date portée par le couple client-ticket comme date
+d'achat. Les 1 379 lignes insérées le 15 août s'intègrent à des tickets
+existants du 14 août, avec le même employé, sans produit déjà présent ni
+doublon. Cette hypothèse est cohérente avec les contrôles et avec
+l'indication de magasins fermés le 15 août. L'alternative serait celle de
+ventes du 15 août mal datées ; le choix reste à confirmer avec
+l'exploitation. Dans l'hypothèse retenue, le chiffre d'affaires du 14 août
+est de 275 186,59 € avant intégration tardive et de 284 243,88 € après.
+
+### 5.3 Causes possibles et zones d'incertitude
+
+| Sujet | Élément établi | Cause ou qualification possible |
 | --- | --- | --- |
-| Un même numéro de ticket est associé à plusieurs clients | 419 numéros sur 1 808, jusqu'à 4 clients, 16 181 lignes de vente (39,11 %). Présent avant et après intégration tardive. | En l'absence de table ticket, le couple client-ticket est retenu comme clé de travail ; l'unicité globale du numéro reste à trancher. Voir [ticket-uniqueness.md](analysis/ticket-uniqueness.md). |
-| Un même couple client-ticket-produit apparaît sur plusieurs lignes | 16 groupes, 32 lignes, 2 maximum, même employé et même date. | Plusieurs unités du même produit (pas de colonne quantité) ou doublons à corriger. |
-| Des prix de produits divergent entre les logs et `olap.products` | 136 valeurs sur 575 mises à jour, entre 45 292 et 45 639. | Ressemblent à des numéros de série de dates Excel : erreur de journalisation ou de conversion à confirmer. |
-| Deux suppressions d'employés visent des identifiants invalides | 2 `row_id` de 33 caractères, absents de `olap.employees`. Les 56 employés sont toujours présents. | Erreur de saisie, identifiants d'un autre système ou suppressions jamais appliquées. |
-| Sept mises à jour de mot de passe sont journalisées | 7 hashs valides, tous différents du snapshot `raw.employe`. | Le champ n'est pas porté dans `olap.employees` : application au référentiel brut ou autre canal à documenter. |
-| Un auteur de logs est absent de `olap.employees` | 1 auteur sur 19, identifiant de 33 caractères, présent sur 207 469 lignes. | Identifiant mal formé, compte de service ou compte supprimé. |
+| Intégration tardive | 1 379 ventes insérées le 15 août avec la date du 14 ; aucun motif ni canal dans les logs | Régularisation du 14 ou ventes du 15 mal datées |
+| Valorisation | Ventes sans quantité ni montant ; calcul au prix catalogue | Prix catalogue ou prix payé : convention métier à trancher |
+| Tickets | 419 numéros partagés ; aucune table ticket | Numéro réutilisé entre clients ou écart d'unicité |
+| Produits répétés | 16 groupes, 32 lignes, aucune colonne quantité | Plusieurs unités ou doublons |
+| Prix divergents | 136 valeurs entre 45 292 et 45 639, proches de dates Excel | Erreur de journalisation ou de conversion ; valeur de référence non établie |
+| Employés | 2 suppressions invalides, 7 mots de passe modifiés, 1 auteur inconnu | Erreur de saisie, autre système, autre canal ou compte de service |
 
-## Questions ouvertes
+### 5.4 Limites de lecture
 
-- Le numéro de ticket doit-il être unique pour l'entreprise, ou seulement
+- Les logs ne couvrent pas toute la base et ne remplacent pas une
+  validation du système de caisse ou de l'ERP.
+- Seule la nouvelle valeur d'un champ est conservée ; la date ne comporte
+  pas d'heure et l'ordre de chargement sert d'arbitrage pour une même
+  journée.
+- Le chiffre d'affaires est estimé avec le prix catalogue de l'état extrait
+  de `olap.products`, et non avec un prix payé ni un historique par
+  transaction.
+- Les employés sont pseudonymisés : le lien interne est conservé sans
+  exposer les noms dans le modèle OLAP.
+- Le numéro de ticket seul ne doit pas servir à regrouper ou joindre des
+  ventes : il mélangerait plusieurs clients.
+
+### 5.5 Questions à trancher avec le métier
+
+- Le numéro de ticket doit-il être unique pour l'entreprise ou seulement
   associé à un seul client ?
-- Les 16 groupes client-ticket-produit répétés sont-ils des quantités
+- Les 16 groupes client-ticket-produit répétés sont-ils des unités
   multiples ou des doublons ?
 - Les 1 379 ventes insérées le 15 août sont-elles des ventes du 14 août
-  régularisées le lendemain, ou des ventes du 15 août mal datées ?
-- Les 136 prix divergents des logs doivent-ils être appliqués, corrigés
-  ou ignorés ?
-- Le chiffre d'affaires doit-il être calculé au prix catalogue ou au prix
+  régularisées le lendemain ou des ventes du 15 août mal datées ?
+- Les 136 prix divergents doivent-ils être appliqués, corrigés ou ignorés ?
+  Le chiffre d'affaires doit-il être calculé au prix catalogue ou au prix
   payé ?
-- Les mises à jour de mot de passe et les tentatives de suppression
-  d'employés doivent-elles être reprises dans le prototype ou seulement
-  documentées ?
+- Quel statut donner aux mises à jour de mot de passe et aux tentatives de
+  suppression d'employés ? Quelle est l'origine de l'auteur inconnu ?
 
-Les pistes de correction envisagées à partir de ces constats sont
-rassemblées dans [pistes d'amélioration](improvement-ideas.md).
+## 6. Recommandations
 
-## Limites et précautions de lecture
+Les recommandations reprennent les constats C1 à C6 et sont classées par
+priorité.
 
-- L'audit mesure des associations dans les données disponibles ; il ne
-  remplace pas une validation du système de caisse ou de l'ERP.
-- Les logs ne couvrent pas toute la base : l'analyse porte sur les
-  événements journalisés.
-- `log_date` ne contient pas d'heure ; l'ordre de chargement `id` sert
-  d'arbitrage.
-- La pseudonymisation des employés conserve le lien de rapprochement
-  interne sans exposer les noms dans `olap`.
+| Réf. | Constat | Mesure | Priorité |
+| --- | --- | --- | --- |
+| R1 | C6 | Contrôler la plage de prix (`CHECK`) et valider les types et formats avant l'écriture ; rejeter les valeurs invalides. | Haute |
+| R2 | C6 | Alerter sur les prix hors plage, identifiants invalides et auteurs inconnus ; compléter par des contrôles périodiques des logs. | Moyenne |
+| R3 | C1, C5 | Journaliser les tentatives, rejets et applications effectives, avec statut et motif. | Haute |
+| R4 | C1, C5 | Tracer le canal d'origine (site internet ou magasin physique) et le motif de l'opération. | Moyenne |
+| R5 | C5, C6 | Enregistrer l'ancienne valeur avant chaque mise à jour. | Haute |
+| R6 | C3 | Après décision métier : imposer l'unicité du numéro de ticket ou retenir le couple client-ticket comme identifiant. | Conditionnée |
+| R7 | C4 | Après décision métier : porter une quantité ou interdire les doublons. | Conditionnée |
+| R8 | C2 | Après décision métier : documenter le prix catalogue ou enregistrer quantité, prix unitaire et montant payé. | Conditionnée |
 
-## Rejeu des contrôles
+Les mesures R1, R3, R4 et R5 convergent vers un même dispositif : les
+écritures critiques passent par des procédures stockées transactionnelles
+(ACID), avec des triggers de capture. Une écriture est appliquée avec sa
+trace complète ou rejetée sans modification partielle. Chaque mesure est
+testée sur le prototype `poc_olap` avant transposition. Les mesures R6 à R8
+attendent les décisions de la section 5.5.
 
-Les scripts sont en lecture seule et se rejouent sur la base chargée avec
-`make audit-sql` ; les commandes de chargement sont sur
-[l'accueil](index.md).
+## 7. Plan d'action
+
+| Étape | Contenu | Recommandations | Responsable | Délai indicatif |
+| --- | --- | --- | --- | --- |
+| Préalable métier | Valider la plage de prix, les tickets, les produits répétés, la valorisation et le sort des prix divergents. | R1, R6, R7, R8 | Métier et exploitation | Avant ou en parallèle de la phase 1 |
+| Phase 1 : mesures immédiates | Validation des prix et identifiants, journal des tentatives et de leur résultat, ancienne valeur. Procédures stockées et transactions. Test sur le prototype. | R1, R3, R5 | Data Engineer ou DBA, avec l'équipe Data | 5 à 10 jours ouvrés |
+| Phase 2 : automatisation et supervision | Alertes, contrôles périodiques, canal et motif d'origine. Triggers, procédures et raccordement des applications. | R2, R4 | DBA et équipe Data, avec les équipes applicatives | 10 à 20 jours ouvrés |
+| Phase 3 : structuration et pérennisation | Contraintes ou champs issus des décisions métier, traitement des données existantes, documentation, formation et revue régulière des alertes. | R6, R7, R8 | Métier, DBA et équipe Data | 20 à 40 jours ouvrés après les décisions métier |
+
+Les délais sont des ordres de grandeur en jours ouvrés, à ajuster selon les
+arbitrages et les moyens. Le suivi compare les anomalies avant et après
+mise en œuvre à partir des journaux enrichis et des alertes. Aucun coût
+n'est chiffré à ce stade.
+
+## 8. Conclusion
+
+L'audit établit un écart de chiffre d'affaires de 9 057,29 € lié à
+l'intégration tardive de 1 379 ventes, dans un contexte de journalisation
+partielle et de règles de gestion encore à confirmer. Les priorités sont la
+validation des écritures et la traçabilité complète des modifications. Les
+mesures conditionnées attendent les décisions métier sur les tickets, les
+produits répétés et la valorisation. Les prochaines étapes sont leur test
+sur le prototype, la mesure de leurs impacts et leur présentation aux
+équipes.
+
+## 9. Annexes
+
+### Annexe A. Sources et documents
+
+- Extraction du cube OLAP : [architecture](architecture/current-architecture.md),
+  [données brutes](data/raw/raw-data.md),
+  [schéma OLAP](data/olap/olap-schema.md).
+- Logs et analyses : [logs de la base](data/logs/logs-analysis.md),
+  [intégration tardive](analysis/late-integration.md),
+  [tickets et produits répétés](analysis/ticket-uniqueness.md),
+  [chiffre d'affaires](queries/revenue.md).
+
+### Annexe B. Contrôles et scripts SQL
+
+- [raw_verifications.sql](sql/audit/raw_verifications.sql)
+- [olap_verifications.sql](sql/audit/olap_verifications.sql)
+- [ticket_verifications.sql](sql/audit/ticket_verifications.sql)
+- [logs_verifications.sql](sql/audit/logs_verifications.sql)
+- [late_integration_analysis.sql](sql/audit/late_integration_analysis.sql)
+- [revenue_queries.sql](sql/queries/revenue_queries.sql)
+
+### Annexe C. Glossaire
+
+| Terme | Définition |
+| --- | --- |
+| OLAP | Modèle de données multidimensionnel destiné à l'analyse et à la restitution. |
+| ETL | Extraction, transformation et chargement des données. |
+| Log | Événement journalisé décrivant une modification de données. |
+| ACID | Propriétés d'une transaction : atomicité, cohérence, isolation, durabilité. |
+| Trigger | Déclencheur exécuté automatiquement par la base sur un événement. |
+| Procédure stockée | Programme exécuté dans la base pour centraliser une opération. |
+
+### Annexe D. Références
+
+- Mission OpenClassrooms, parties 1 à 3.
+- Modèle `resources/template-rapport-audit.docx`.
+- Classeurs source `resources/extraction-cube-olap-2024-08-14.xlsx` et
+  `resources/extraction-logs-2024.08.14.xlsx`.
+- Documentation et scripts du dépôt.

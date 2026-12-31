@@ -42,8 +42,6 @@ Une ligne représente le changement d'un champ pour une ligne cible, ou
 sa suppression : une vente insérée produit cinq lignes, une par champ.
 Seule la nouvelle valeur est journalisée, jamais l'ancienne. Chaque clé
 (table, ligne, champ) est unique : 207 489 lignes pour 207 489 clés.
-Aucune clé étrangère n'est définie : `row_id` pointe vers plusieurs
-tables.
 
 Les noms issus du fichier source sont alignés sur le modèle `olap` :
 `Ventes` devient `sales`, `Client` devient `customers`, `CUSTUMER_ID`

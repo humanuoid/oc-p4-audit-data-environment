@@ -77,4 +77,4 @@ Les requêtes de chiffre d'affaires regroupent par client, employé ou
 date, jamais par numéro de ticket seul : les résultats ne sont pas
 affectés. Une analyse qui joindrait sur le numéro seul mélangerait
 plusieurs clients. Les questions à trancher sont reprises dans
-[le rapport de synthèse](../audit-report.md).
+[le rapport d'audit](../audit-report.md).

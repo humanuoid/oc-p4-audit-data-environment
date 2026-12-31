@@ -49,7 +49,6 @@ extra_css:
 
 nav:
   - Accueil: index.md
-  - Rapport de synthèse: audit-report.md
   - "PH1 : Auditer l'architecture et les données":
       - Architecture de l'entreprise: architecture/current-architecture.md
       - Extraction à plat: data/raw/raw-data.md
@@ -59,4 +58,5 @@ nav:
       - Logs de la base: data/logs/logs-analysis.md
       - Intégration tardive du 15 août: analysis/late-integration.md
       - Tickets et produits répétés: analysis/ticket-uniqueness.md
-  - Pistes d'amélioration: improvement-ideas.md
+  - "PH3 : Faire des recommandations":
+      - Rapport d'audit: audit-report.md

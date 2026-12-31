@@ -15,19 +15,18 @@ tardive).
 La documentation suit les phases de la mission, dans l'ordre de
 l'enquête :
 
-1. [Rapport de synthèse](audit-report.md) : la vue d'ensemble de l'audit,
-   à lire en premier.
-2. **PH1 : Auditer l'architecture et les données**
+1. **PH1 : Auditer l'architecture et les données**
    - [Architecture de l'entreprise](architecture/current-architecture.md)
    - [Extraction à plat](data/raw/raw-data.md)
    - [Schéma relationnel OLAP](data/olap/olap-schema.md)
    - [Chiffre d'affaires du 14 août](queries/revenue.md)
-3. **PH2 : Analyser les logs**
+2. **PH2 : Analyser les logs**
    - [Logs de la base](data/logs/logs-analysis.md)
    - [Intégration tardive du 15 août](analysis/late-integration.md)
    - [Tickets et produits répétés](analysis/ticket-uniqueness.md)
-4. [Pistes d'amélioration](improvement-ideas.md) : la boîte à idées en
-   vue de la phase 3.
+3. **PH3 : Faire des recommandations**
+   - [Rapport d'audit](audit-report.md) : le rapport complet et concis,
+     constats, recommandations et plan d'action.
 
 ## Commandes du projet
 
@@ -36,6 +35,7 @@ make import      # télécharge les sources, recrée raw et charge ses 6 tables
 make load-olap   # recrée olap, charge ses tables et crée les vues d'audit
 make audit-sql   # rejoue tous les contrôles SQL en lecture seule
 make docs        # sert ce wiki sur http://localhost:8000/
+make report-pdf  # génère le rapport d'audit en PDF dans deliverables/
 make slides      # sert le support de présentation reveal.js
 ```
 

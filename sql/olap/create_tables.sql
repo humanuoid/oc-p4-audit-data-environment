@@ -53,9 +53,8 @@ CREATE TABLE olap.sales (
 );
 
 -- Logs : une ligne par champ modifié, reprise du classeur Logs.xlsx.
--- Aucune clé étrangère : row_id pointe vers plusieurs tables et certaines
--- lignes supprimées n'existent plus dans olap. field_name et new_value sont
--- NULL pour les suppressions.
+-- row_id identifie la ligne concernée dans la table désignée par
+-- target_table. field_name et new_value sont NULL pour les suppressions.
 CREATE TABLE olap.logs (
     id BIGINT GENERATED ALWAYS AS IDENTITY,
     user_id VARCHAR NOT NULL,

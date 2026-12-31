@@ -4,7 +4,7 @@ DB_NAME ?= poc_olap
 DB_USER ?= postgres
 
 .DEFAULT_GOAL := help
-.PHONY: help env install up download create-raw import-raw import create-olap load-olap create-late-integration-views analyze-late-integration audit-sql slides slides-vendor slides-pdf docs docs-build
+.PHONY: help env install up download create-raw import-raw import create-olap load-olap create-late-integration-views analyze-late-integration audit-sql slides slides-vendor slides-pdf docs docs-build report-pdf
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -77,3 +77,6 @@ docs-build: ## Génère le wiki statique dans site/ (ouvrable hors ligne)
 	rm -rf docs/sql && cp -R sql docs/sql
 	uv run mkdocs build
 	@echo "Wiki généré : ouvrir site/index.html"
+
+report-pdf: ## Exporte le rapport d'audit en PDF dans deliverables/
+	uv run python src/report/export_pdf.py

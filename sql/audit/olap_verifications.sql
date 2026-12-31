@@ -29,9 +29,8 @@
 -- converties directement en colonnes DATE.
 --
 -- Un second contrôle vérifie que chaque user_id de olap.logs existe dans
--- olap.employees (aucune clé étrangère n'est définie dans le schéma). Il
--- renvoie une synthèse avec un résultat OK ou ECHEC, puis le détail des
--- user_id absents.
+-- olap.employees. Il renvoie une synthèse avec un résultat OK ou ECHEC,
+-- puis le détail des user_id absents.
 
 -- 1. Comparaison ligne à ligne des tables raw et olap
 WITH
@@ -291,9 +290,8 @@ SELECT
 FROM controles
 ORDER BY table_raw;
 
--- Explication : user_id n'a pas de clé étrangère vers olap.employees. Ce
--- contrôle synthétise les user_id présents dans olap.logs sans employé
--- correspondant.
+-- Explication : ce contrôle synthétise les user_id présents dans
+-- olap.logs sans employé correspondant.
 
 -- 2. Synthèse des utilisateurs des logs absents de olap.employees
 WITH utilisateurs_absents AS (
